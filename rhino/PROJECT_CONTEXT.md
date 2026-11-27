@@ -1,8 +1,8 @@
 # PROJECT CONTEXT: Kšírovka
 > **Umístění souboru:** `rhino/PROJECT_CONTEXT.md`  
 > **Typ projektu:** Hybrid (Web SPA + Fastify API + Expo mobil)  
-> **Stav:** Produkční API+web na VPS běží (`c426816`)  
-> **Poslední aktualizace:** 2026-11-27 17:55
+> **Stav:** Produkční API+web na VPS běží (`de8adcf`)  
+> **Poslední aktualizace:** 2026-11-27 18:09
 
 ---
 
@@ -66,8 +66,8 @@ Expo účet: `martinpolak` (`martin.polak.cz@gmail.com`). EAS projekt: `@martinp
   - `ksirovka.martinpolak.cz` **A = 62.83.17.63**. `/health` přes IPv4 = `e79e54e`.
   - **AAAA = `2a0a:4cc0:61:4215:c477:34ff:feb2:9147`**. Z VPS `/health` přes `-6` = `e79e54e`. Z notebooku IPv6 timeout (lokální síť, ne VPS).
 - **SSH:** `$HOME/.ssh/netcup_ksirovka_ed25519` → `root@62.83.17.63` (Debian 13). Docker nainstalován `server-setup.sh`.
-- **Git / CI:** https://github.com/martinpolakcz/ksirovka — `main` `c426816`, CI success, image `ghcr.io/martinpolakcz/ksirovka:c426816`.
-- **Běží:** Caddy + `ksirovka-api` + Postgres. `/health` A i z VPS IPv6 = `c426816` (ověřeno 2026-10-18 18:03). Migrace `0013` tabulka `tv_promo_images`; drizzle 14 záznamů. Záloha před deployem `ksirovka-20261018-160029.sql.gz` (21 tabulek). Rollback = `e0ef76b`. Jamka 2 má plánek `null` — nahrát fotografii v `/admin/jamky`. Tip přes fotku se od 2026-10-24 v appce nekreslí.
+- **Git / CI:** https://github.com/martinpolakcz/ksirovka — `main` `de8adcf`, CI success, image `ghcr.io/martinpolakcz/ksirovka:de8adcf`.
+- **Běží:** Caddy + `ksirovka-api` + Postgres. `/health` A i z VPS IPv6 = `de8adcf` (ověřeno 2026-11-27 18:09). Migrace beze změny (`0013`). Záloha před deployem `ksirovka-20261127-170750.sql.gz` (21 tabulek). Rollback = `c426816`. Jamka 2 má plánek `null` — nahrát fotografii v `/admin/jamky`. Tip přes fotku se od 2026-10-24 v appce nekreslí.
 - **Lokálně (2026-11-01 09:20):** Postgres a Redis znovu nahoře, API `npm run dev` na `:3801`, `/health` = `dev`. Při startu doběhl lokální cron a posunul `podium_since` (jen tři medaile na lokální tabuli). Web pořád na `:3800`.
 
 Jediné místo s IP a doménami: `deploy/target.env`.
@@ -278,8 +278,7 @@ První Play submit = internal testing. Tester instaluje přes **opt-in odkaz + O
 - [x] **Commit + deploy kroužky/rohy/upload reklam** — 2026-10-18. API `e0ef76b` na prod (`/health` A i IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/39141974074. Záloha `ksirovka-20261018-154811.sql.gz`. Rollback = `1f1d713`. Migrace `0013` jen přidává tabulku. Mobil/EAS beze změny.
 - [x] **Commit + deploy TV overlay bez fotky** — 2026-10-18. API `c426816` na prod (`/health` A i IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/39143025738. Záloha `ksirovka-20261018-160029.sql.gz` (21 tabulek). Rollback = `e0ef76b`. Žádná migrace. Mobil/EAS beze změny. Staging se nenasazoval.
 - [x] **EAS bez tipu na plánku** — 2026-10-24. iOS **1.0.0 (22)** `76efea50` + submit `4919bf0e`. Android AAB **17** `ea0c84bb`. Web se nenasazoval. Mobilní změna ještě není v gitu.
-- [x] **TV: dnešek, par, QR, rekord, klid** — 2026-10-31 v kódu, ještě nenasazeno. Pódium drží dnes a střídá hru. QR na `/app`. Vs par z paru jamek. Letošní rekord z dat. Počasí a zavíračka v hlavičce. Celoplošná reklama až po 4 min klidu. Pruh: zavřená jamka nebo novinka z adminu.
-- [x] **Admin jamky: přidat a ubrat** — 2026-11-27 v kódu, ještě nenasazeno. `/admin/jamky` přidá jamku na konec nebo smaže poslední (1–36). Bez migrace.
+- [x] **TV + počet jamek na prod** — 2026-11-27. API `de8adcf` (`/health` A i z VPS IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/46039053095. Záloha `ksirovka-20261127-170750.sql.gz` (21 tabulek). Rollback = `c426816`. Žádná migrace. Staging se nenasazoval (není živý). Pódium drží dnes a střídá hru. QR na `/app`. Vs par z paru jamek. Letošní rekord z dat. Počasí a zavíračka v hlavičce. Celoplošná reklama až po 4 min klidu. Pruh: zavřená jamka nebo novinka z adminu. `/admin/jamky` přidá jamku na konec nebo smaže poslední (1–36). Mobil/EAS beze změny.
 
 ---
 
