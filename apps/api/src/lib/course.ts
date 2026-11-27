@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { scoreCourseHoleImages, scoreCourseHoles } from "../db/schema.js";
 import { HOLE_COUNT, HOLE_PARS } from "./scorecard.js";
+import { MAX_HOLES, MIN_HOLES } from "./holes.js";
 import { gameTypes, type GameType } from "../schemas/scorecard.js";
 
 export interface CourseHole {
@@ -48,8 +49,45 @@ export function defaultCourseGames(): CourseGames {
   };
 }
 
+export class CourseHoleCountError extends Error {
+  constructor(readonly reason: "min" | "max") {
+    super(reason === "max" ? `Nejvýš ${MAX_HOLES} jamek` : "Poslední jamka musí zůstat");
+  }
+}
+
+export function nextHoleNumber(holes: Array<{ hole: number }>): number | null {
+  if (holes.length >= MAX_HOLES) return null;
+  const next = holes.reduce((max, hole) => Math.max(max, hole.hole), 0) + 1;
+  if (next > MAX_HOLES) return null;
+  return next;
+}
+
+export function lastRemovableHole(holes: Array<{ hole: number }>): number | null {
+  if (holes.length <= MIN_HOLES) return null;
+  return holes.reduce((max, hole) => Math.max(max, hole.hole), 0);
+}
+
 export function openHoleNumbers(holes: CourseHole[]): number[] {
   return holes.filter((hole) => !hole.closed).map((hole) => hole.hole);
+}
+
+export function parForHole(holes: CourseHole[], hole: number, fallback = 2): number {
+  return holes.find((item) => item.hole === hole)?.par ?? fallback;
+}
+
+/** Rozdíl skóre proti součtu parů zahraných jamek. Bez jamek null. */
+export function vsCoursePar(
+  total: number,
+  holeNumbers: number[],
+  holes: CourseHole[],
+  fallbackPars: number[] = [],
+): number | null {
+  if (holeNumbers.length === 0) return null;
+  const par = holeNumbers.reduce(
+    (sum, hole) => sum + parForHole(holes, hole, fallbackPars[hole - 1] ?? 2),
+    0,
+  );
+  return total - par;
 }
 
 export function isOfficialRound(input: {
@@ -193,6 +231,51 @@ export async function deleteCourseHoleImage(gameType: GameType, hole: number): P
     .delete(scoreCourseHoleImages)
     .where(and(eq(scoreCourseHoleImages.gameType, gameType), eq(scoreCourseHoleImages.hole, hole)));
   return patchCourseHole({ gameType, hole, imageUrl: null });
+}
+
+async function holesForGame(gameType: GameType): Promise<CourseHole[]> {
+  await ensureCourseRows();
+  const rows = await db.select().from(scoreCourseHoles).where(eq(scoreCourseHoles.gameType, gameType));
+  if (rows.length > 0) {
+    return rows.map(toCourseHole).sort((a, b) => a.hole - b.hole);
+  }
+  const defaults = defaultHolesFor(gameType);
+  await db.insert(scoreCourseHoles).values(
+    defaults.map((hole) => ({
+      gameType,
+      hole: hole.hole,
+      par: hole.par,
+      closed: hole.closed,
+    })),
+  );
+  return defaults;
+}
+
+export async function addCourseHole(gameType: GameType): Promise<CourseHole> {
+  const holes = await holesForGame(gameType);
+  const next = nextHoleNumber(holes);
+  if (next == null) throw new CourseHoleCountError("max");
+  return patchCourseHole({
+    gameType,
+    hole: next,
+    par: 2,
+    closed: false,
+    imageUrl: null,
+    tip: null,
+  });
+}
+
+export async function removeLastCourseHole(gameType: GameType): Promise<number> {
+  const holes = await holesForGame(gameType);
+  const last = lastRemovableHole(holes);
+  if (last == null) throw new CourseHoleCountError("min");
+  await db
+    .delete(scoreCourseHoleImages)
+    .where(and(eq(scoreCourseHoleImages.gameType, gameType), eq(scoreCourseHoleImages.hole, last)));
+  await db
+    .delete(scoreCourseHoles)
+    .where(and(eq(scoreCourseHoles.gameType, gameType), eq(scoreCourseHoles.hole, last)));
+  return last;
 }
 
 export async function patchCourseHole(input: {

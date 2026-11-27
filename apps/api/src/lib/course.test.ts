@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { absolutizeCourseImages, holeImagePublicPath, isOfficialRound, publicOrigin } from "./course.js";
+import {
+  absolutizeCourseImages,
+  holeImagePublicPath,
+  isOfficialRound,
+  lastRemovableHole,
+  nextHoleNumber,
+  publicOrigin,
+  vsCoursePar,
+} from "./course.js";
 
 test("oficiální kolo má skóre na všech otevřených jamkách", () => {
   assert.equal(
@@ -71,6 +79,28 @@ test("relativní plánek se pro appku rozšíří na absolutní URL", () => {
   );
   assert.equal(games.fotbalgolf[0]?.imageUrl, "https://ksirovka.martinpolak.cz/uploads/holes/fotbalgolf/1");
   assert.equal(games.adventure[0]?.imageUrl, "https://ksirovka.cz/a.png");
+});
+
+test("další jamka je o jedna výš, strop je 36", () => {
+  assert.equal(nextHoleNumber([{ hole: 1 }, { hole: 20 }]), 21);
+  assert.equal(nextHoleNumber(Array.from({ length: 36 }, (_, i) => ({ hole: i + 1 }))), null);
+});
+
+test("poslední jamka se dá ubrat, jedna musí zůstat", () => {
+  assert.equal(lastRemovableHole([{ hole: 1 }, { hole: 18 }]), 18);
+  assert.equal(lastRemovableHole([{ hole: 4 }]), null);
+});
+
+test("vs par bere par jednotlivých jamek, ne násobek dvou", () => {
+  const holes = [
+    { hole: 1, par: 3, closed: false, imageUrl: null, tip: null },
+    { hole: 2, par: 2, closed: false, imageUrl: null, tip: null },
+    { hole: 3, par: 4, closed: false, imageUrl: null, tip: null },
+  ];
+  assert.equal(vsCoursePar(4, [1, 2], holes), -1);
+  assert.equal(vsCoursePar(8, [1, 2], holes), 3);
+  assert.equal(vsCoursePar(9, [1, 2, 3], holes), 0);
+  assert.equal(vsCoursePar(10, [], holes), null);
 });
 
 test("publicOrigin bere Host včetně portu", () => {

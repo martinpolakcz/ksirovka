@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { getCourseHoleImage } from "../lib/course.js";
 import { getPromoImage } from "../lib/promo-image.js";
+import { MAX_HOLES } from "../lib/holes.js";
 import { gameTypes, type GameType } from "../schemas/scorecard.js";
 
 function isGameType(value: string): value is GameType {
@@ -26,7 +27,7 @@ export async function uploadRoutes(app: FastifyInstance) {
   app.get("/uploads/holes/:gameType/:hole", async (request, reply) => {
     const params = request.params as { gameType: string; hole: string };
     const hole = Number(params.hole);
-    if (!isGameType(params.gameType) || !Number.isInteger(hole) || hole < 1 || hole > 20) {
+    if (!isGameType(params.gameType) || !Number.isInteger(hole) || hole < 1 || hole > MAX_HOLES) {
       return reply.status(400).send({ error: "Neplatná jamka" });
     }
     const image = await getCourseHoleImage(params.gameType, hole);

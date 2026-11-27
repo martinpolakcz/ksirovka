@@ -1,16 +1,7 @@
 import type { ScoreGameType, ScorecardStats } from "@/lib/api";
 import { assetUrl } from "@/lib/utils";
 
-export const TV_PERIODS = ["day", "week", "month"] as const;
-export type TvPeriod = (typeof TV_PERIODS)[number];
-
 export const TV_GAMES: ScoreGameType[] = ["fotbalgolf", "minigolf", "adventure"];
-
-export const PERIOD_LABELS: Record<TvPeriod, string> = {
-  day: "Dnes",
-  week: "Týden",
-  month: "Měsíc",
-};
 
 export const GAME_LABELS: Record<ScoreGameType, string> = {
   fotbalgolf: "Fotbalgolf",
@@ -30,24 +21,6 @@ export const CATEGORY_LABELS = {
   venue: "Kšírovka",
 } as const;
 
-export const TV_SCENES: Array<{ period: TvPeriod; gameType: ScoreGameType }> = [
-  { period: "day", gameType: "fotbalgolf" },
-  { period: "week", gameType: "minigolf" },
-  { period: "month", gameType: "adventure" },
-  { period: "day", gameType: "minigolf" },
-  { period: "week", gameType: "fotbalgolf" },
-  { period: "month", gameType: "fotbalgolf" },
-];
-
-export const LEGENDS: Record<
-  ScoreGameType,
-  { name: string; total: number; title: string }
-> = {
-  fotbalgolf: { name: "Franta", total: 52, title: "Klubový rekordman fotbalgolfu" },
-  minigolf: { name: "Pršálek", total: 38, title: "Legenda minigolfu" },
-  adventure: { name: "Martin", total: 55, title: "První adventure rekord" },
-};
-
 export const SCENE_ROTATE_MS = 18_000;
 export const FEATURED_ROTATE_MS = 12_000;
 export const PANEL_ROTATE_MS = 7_000;
@@ -56,6 +29,7 @@ export const CELEBRATION_RECORD_MS = 9_000;
 export const CELEBRATION_SHARE_MS = 11_000;
 export const FULLSCREEN_AD_EVERY_MS = 48_000;
 export const FULLSCREEN_AD_MS = 8_000;
+export const IDLE_BEFORE_AD_MS = 4 * 60 * 1000;
 export const STATS_POLL_MS = 10_000;
 
 export type CelebrationRound = ScorecardStats["recentRounds"][number] & {
@@ -73,12 +47,18 @@ export function ranyLabel(count: number) {
   return "ran";
 }
 
-export function vsParLabel(total: number, holesPlayed: number) {
-  const holes = holesPlayed > 0 ? holesPlayed : 20;
-  const diff = total - holes * 2;
+export function vsParLabel(diff: number) {
   if (diff === 0) return "E (na par)";
   if (diff > 0) return `+${diff} nad par`;
   return `${diff} pod par`;
+}
+
+export function periodBestLine(
+  label: string,
+  best: { playerName: string; bestTotal: number } | null | undefined,
+) {
+  if (!best) return `${label} —`;
+  return `${label} ${best.playerName} ${best.bestTotal}`;
 }
 
 export function kolaLabel(count: number) {
@@ -146,11 +126,3 @@ export function venueHours(now = new Date()) {
   };
 }
 
-export function findSceneIndex(period: TvPeriod, gameType: ScoreGameType) {
-  const exact = TV_SCENES.findIndex((scene) => scene.period === period && scene.gameType === gameType);
-  if (exact >= 0) return exact;
-  return Math.max(
-    0,
-    TV_SCENES.findIndex((scene) => scene.gameType === gameType),
-  );
-}

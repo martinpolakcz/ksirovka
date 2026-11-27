@@ -1,6 +1,7 @@
 import type { GameType, StatsPeriod } from "../schemas/scorecard.js";
+import { HOLE_COUNT } from "./holes.js";
 
-export const HOLE_COUNT = 20;
+export { HOLE_COUNT, MAX_HOLES, MIN_HOLES } from "./holes.js";
 export const HOLE_PARS: Record<GameType, number[]> = {
   fotbalgolf: Array.from({ length: HOLE_COUNT }, () => 2),
   minigolf: Array.from({ length: HOLE_COUNT }, () => 2),

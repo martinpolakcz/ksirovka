@@ -26,7 +26,14 @@ import {
   resetTvPodium,
   saveTvDataSettings,
 } from "../lib/tv-data.js";
-import { getCourseGames, patchCourseHole, saveCourseHoleImage } from "../lib/course.js";
+import {
+  addCourseHole,
+  CourseHoleCountError,
+  getCourseGames,
+  patchCourseHole,
+  removeLastCourseHole,
+  saveCourseHoleImage,
+} from "../lib/course.js";
 import { deletePromoImage, savePromoImage } from "../lib/promo-image.js";
 import { loadMarketingSnapshot } from "../lib/marketing.js";
 import { decodeShareCard, photoDownloadFilename, profilePhotoPublicUrl, shareCardPublicUrl } from "../lib/share-card.js";
@@ -34,6 +41,7 @@ import { normalizePlayerName } from "../lib/scorecard.js";
 import { roundIdParamSchema } from "../schemas/scorecard.js";
 import {
   adminRoundsQuerySchema,
+  courseHoleCountSchema,
   courseHolePatchSchema,
   createNoticeSchema,
   hideRoundSchema,
@@ -445,6 +453,38 @@ export async function adminRoutes(app: FastifyInstance) {
     scoped.get("/admin/course", async () => {
       const games = await getCourseGames();
       return { games };
+    });
+
+    scoped.post("/admin/course/holes", async (request, reply) => {
+      const parsed = courseHoleCountSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: "Validation failed", details: parsed.error.flatten() });
+      }
+      try {
+        const hole = await addCourseHole(parsed.data.gameType);
+        return { hole, games: await getCourseGames() };
+      } catch (error) {
+        if (error instanceof CourseHoleCountError) {
+          return reply.status(400).send({ error: error.message });
+        }
+        throw error;
+      }
+    });
+
+    scoped.delete("/admin/course/holes", async (request, reply) => {
+      const parsed = courseHoleCountSchema.safeParse(request.query);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: "Validation failed", details: parsed.error.flatten() });
+      }
+      try {
+        const removed = await removeLastCourseHole(parsed.data.gameType);
+        return { removed, games: await getCourseGames() };
+      } catch (error) {
+        if (error instanceof CourseHoleCountError) {
+          return reply.status(400).send({ error: error.message });
+        }
+        throw error;
+      }
     });
 
     scoped.patch("/admin/course", async (request, reply) => {

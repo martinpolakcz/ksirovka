@@ -60,9 +60,9 @@ export function Celebration({ round, reducedMotion }: CelebrationProps) {
                   {round.winnerTotal}
                 </p>
                 <p className="text-2xl font-semibold text-white lg:text-3xl">{round.winnerName}</p>
-                <p className="text-sm text-white/55 lg:text-base">
-                  {vsParLabel(round.winnerTotal, round.holesPlayed)}
-                </p>
+                {round.winnerVsPar != null && (
+                  <p className="text-sm text-white/55 lg:text-base">{vsParLabel(round.winnerVsPar)}</p>
+                )}
                 <p className="text-[11px] font-semibold tracking-[0.16em] text-orange uppercase lg:text-xs">
                   Zahraj si na Kšírovce · Brno
                 </p>

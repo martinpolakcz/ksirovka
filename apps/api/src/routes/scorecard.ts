@@ -16,6 +16,7 @@ import {
   isOfficialRound,
   openHoleNumbers,
   publicOrigin,
+  vsCoursePar,
 } from "../lib/course.js";
 import { config } from "../config.js";
 import {
@@ -797,6 +798,16 @@ export async function scorecardRoutes(app: FastifyInstance) {
         playerCount: roster.length,
         winnerName: winner?.name ?? "",
         winnerTotal: winner?.total ?? 0,
+        winnerVsPar: winner
+          ? vsCoursePar(
+              winner.total,
+              (holesByRound.get(round.id) ?? [])
+                .filter((row) => row.playerId === winner.id)
+                .map((row) => row.hole),
+              course[round.gameType as GameType],
+              HOLE_PARS[round.gameType as GameType],
+            )
+          : null,
         winnerPhotoUrl: winner ? photoByNick.get(normalizePlayerName(winner.name)) ?? null : null,
         shareCardUrl: shareAt ? shareCardPublicUrl(round.id, shareAt) : null,
         standings: roster.slice(0, 6).map((p) => ({

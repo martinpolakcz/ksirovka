@@ -10,6 +10,13 @@ function redirectIfUnauthorized(error: unknown) {
 }
 
 const GAMES: ScoreGameType[] = ["fotbalgolf", "minigolf", "adventure"];
+const MAX_HOLES = 36;
+
+function holesLabel(count: number) {
+  if (count === 1) return "1 jamka";
+  if (count >= 2 && count <= 4) return `${count} jamky`;
+  return `${count} jamek`;
+}
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -207,18 +214,38 @@ export function AdminCoursePage() {
     },
   });
 
+  const countMutation = useMutation({
+    mutationFn: async (action: "add" | "remove") => {
+      if (action === "add") await api.addAdminCourseHole(gameType);
+      else await api.removeAdminCourseHole(gameType);
+    },
+    onSuccess: async (_data, action) => {
+      setMessage(action === "add" ? "Jamka je přidaná." : "Poslední jamka je pryč.");
+      await refresh();
+    },
+    onError: (error) => {
+      redirectIfUnauthorized(error);
+      if (!(error instanceof AdminAuthError)) {
+        setMessage(error instanceof Error ? error.message : "Počet jamek se nepovedlo změnit.");
+      }
+    },
+  });
+
   const holes: CourseHole[] = courseQuery.data?.games[gameType] ?? [];
   const openCount = holes.filter((hole) => !hole.closed).length;
   const withPlan = holes.filter((hole) => hole.imageUrl).length;
-  const busy = patchMutation.isPending || uploadMutation.isPending;
+  const ready = courseQuery.isSuccess;
+  const busy = !ready || patchMutation.isPending || uploadMutation.isPending || countMutation.isPending;
+  const parSum = holes.filter((hole) => !hole.closed).reduce((sum, hole) => sum + hole.par, 0);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="font-display text-3xl">Jamky</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink/70">
-        U každé jamky můžeš změnit par (výchozí 2), nahrát plánek (PNG/JPEG) a tip. Soubor zůstane na
-        webu pod <code className="text-xs">/uploads/holes/…</code>. Tlačítko Uložit mění jen par a tip —
-        plánek se nenahrazuje.
+        U každé jamky můžeš změnit par (výchozí 2), nahrát plánek (PNG/JPEG) a tip. Počet jamek se mění
+        po jedné: nová se přidá na konec, ubírá se poslední. Soubor zůstane na webu pod{" "}
+        <code className="text-xs">/uploads/holes/…</code>. Tlačítko Uložit mění jen par a tip — plánek se
+        nenahrazuje.
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2">
@@ -236,10 +263,34 @@ export function AdminCoursePage() {
         ))}
       </div>
 
-      <p className="mt-4 text-sm text-ink/60">
-        Otevřeno {openCount} z {holes.length || 20} · plánků {withPlan} · par{" "}
-        {holes.filter((h) => !h.closed).reduce((s, h) => s + h.par, 0) || 40}
-      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <p className="text-sm text-ink/60">
+          {holesLabel(holes.length)} · otevřeno {openCount} · plánků {withPlan} · par {parSum}
+        </p>
+        <button
+          type="button"
+          disabled={busy || holes.length >= MAX_HOLES}
+          onClick={() => countMutation.mutate("add")}
+          className="rounded-full bg-teal px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
+        >
+          Přidat jamku
+        </button>
+        <button
+          type="button"
+          disabled={busy || holes.length <= 1}
+          onClick={() => {
+            const last = holes[holes.length - 1];
+            if (!last) return;
+            const ok = window.confirm(
+              `Ubrat jamku ${last.hole}? Plánek se smaže. Už odehraná kola zůstanou.`,
+            );
+            if (ok) countMutation.mutate("remove");
+          }}
+          className="rounded-full px-4 py-1.5 text-sm text-ink/70 ring-1 ring-ink/15 hover:text-orange disabled:opacity-40"
+        >
+          Ubrat poslední
+        </button>
+      </div>
       {message ? <p className="mt-2 text-sm text-teal">{message}</p> : null}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

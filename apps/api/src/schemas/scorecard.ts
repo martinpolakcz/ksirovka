@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { MAX_HOLES } from "../lib/holes.js";
 
 export const gameTypes = ["fotbalgolf", "minigolf", "adventure"] as const;
 export const gameFormats = ["individual", "pairs", "foursome", "fourball"] as const;
 export const statPeriods = ["day", "week", "month", "year"] as const;
 
 const holeScoreSchema = z.object({
-  hole: z.number().int().min(1).max(20),
+  hole: z.number().int().min(1).max(MAX_HOLES),
   scores: z.record(z.string().min(1).max(80), z.number().int().min(1).max(20).nullable()),
   skipped: z.boolean().optional(),
   closed: z.boolean().optional(),
@@ -19,14 +20,14 @@ const playerSchema = z.object({
 const resultSchema = z.object({
   playerId: z.string().min(1).max(80),
   playerName: z.string().min(1).max(80),
-  total: z.number().int().min(1).max(360),
+  total: z.number().int().min(1).max(MAX_HOLES * 20),
   rank: z.number().int().min(1).max(20),
   bestHole: z.object({
-    hole: z.number().int().min(1).max(20),
+    hole: z.number().int().min(1).max(MAX_HOLES),
     score: z.number().int().min(1).max(20),
   }),
   worstHole: z.object({
-    hole: z.number().int().min(1).max(20),
+    hole: z.number().int().min(1).max(MAX_HOLES),
     score: z.number().int().min(1).max(20),
   }),
 });
@@ -36,12 +37,12 @@ export const submitRoundSchema = z.object({
   gameType: z.enum(gameTypes),
   format: z.enum(gameFormats),
   players: z.array(playerSchema).min(1).max(10),
-  holes: z.array(holeScoreSchema).min(1).max(20),
+  holes: z.array(holeScoreSchema).min(1).max(MAX_HOLES),
   startedAt: z.string().min(10).refine((value) => !Number.isNaN(Date.parse(value)), "Invalid date"),
   completedAt: z.string().min(10).refine((value) => !Number.isNaN(Date.parse(value)), "Invalid date"),
   results: z.array(resultSchema).min(1).max(10),
   finishedEarly: z.boolean().optional(),
-  holesPlayed: z.number().int().min(1).max(20).optional(),
+  holesPlayed: z.number().int().min(1).max(MAX_HOLES).optional(),
   submittedBy: z
     .object({
       email: z.string().email().max(255).optional(),

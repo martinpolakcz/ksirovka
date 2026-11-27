@@ -22,24 +22,18 @@ import {
   FULLSCREEN_AD_MS,
   GAME_COLORS,
   GAME_LABELS,
+  IDLE_BEFORE_AD_MS,
   MIDDLE_PANELS,
   PANEL_ROTATE_MS,
-  PERIOD_LABELS,
   SCENE_ROTATE_MS,
   STATS_POLL_MS,
   TV_GAMES,
-  TV_PERIODS,
-  TV_SCENES,
-  findSceneIndex,
+  periodBestLine,
   type CelebrationRound,
   type MiddlePanel,
-  type TvPeriod,
 } from "./tv-shared";
 import { useKiosk, usePrefersReducedMotion, useWideViewport } from "./useKiosk";
-
-function formatClock(date: Date) {
-  return date.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
-}
+import { VenueStatus } from "./VenueStatus";
 
 export function TvBoardPage() {
   useDocumentMeta({
@@ -50,7 +44,7 @@ export function TvBoardPage() {
   const wide = useWideViewport();
   const reducedMotion = usePrefersReducedMotion();
 
-  const [sceneIndex, setSceneIndex] = useState(0);
+  const [gameIndex, setGameIndex] = useState(0);
   const [featuredIndex, setFeaturedIndex] = useState(0);
   const [panel, setPanel] = useState<MiddlePanel>("story");
   const [now, setNow] = useState(() => new Date());
@@ -65,16 +59,13 @@ export function TvBoardPage() {
   const celebrationRef = useRef<CelebrationRound | null>(null);
   celebrationRef.current = celebration;
 
-  const scene = TV_SCENES[sceneIndex] ?? TV_SCENES[0];
-  const period = scene.period;
-  const gameType = scene.gameType;
+  const gameType = TV_GAMES[gameIndex] ?? TV_GAMES[0];
 
   const statsQuery = useQuery({
-    queryKey: ["scorecard-stats", period, gameType, "tv"],
-    queryFn: () => api.getScorecardStats(period, gameType),
+    queryKey: ["scorecard-stats", "day", gameType, "tv"],
+    queryFn: () => api.getScorecardStats("day", gameType),
     refetchInterval: STATS_POLL_MS,
     staleTime: 0,
-    placeholderData: (previous) => previous,
     enabled: !isStaticOnly,
   });
 
@@ -83,6 +74,30 @@ export function TvBoardPage() {
     queryFn: () => api.getScorecardStats("day"),
     refetchInterval: STATS_POLL_MS,
     staleTime: 0,
+    enabled: !isStaticOnly,
+  });
+
+  const weekQuery = useQuery({
+    queryKey: ["scorecard-stats", "week", gameType, "tv-line"],
+    queryFn: () => api.getScorecardStats("week", gameType),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    enabled: !isStaticOnly,
+  });
+
+  const monthQuery = useQuery({
+    queryKey: ["scorecard-stats", "month", gameType, "tv-line"],
+    queryFn: () => api.getScorecardStats("month", gameType),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    enabled: !isStaticOnly,
+  });
+
+  const yearQuery = useQuery({
+    queryKey: ["scorecard-stats", "year", gameType, "tv-record"],
+    queryFn: () => api.getScorecardStats("year", gameType),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
     enabled: !isStaticOnly,
   });
 
@@ -97,7 +112,8 @@ export function TvBoardPage() {
   const dayPulse = dayPulseQuery.data;
   const featured = boardQuery.data?.promos.featured ?? [];
   const tickerPromos = boardQuery.data?.promos.ticker ?? [];
-  const emptyBoard = stats != null && stats.summary.rounds === 0;
+  const emptyDay = dayPulse != null && dayPulse.summary.rounds === 0;
+  const lastFinishAt = dayPulse?.recentRounds[0]?.completedAt ?? null;
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(new Date()), 1000);
@@ -107,7 +123,7 @@ export function TvBoardPage() {
   useEffect(() => {
     if (reducedMotion) return;
     const timer = window.setInterval(() => {
-      setSceneIndex((current) => (current + 1) % TV_SCENES.length);
+      setGameIndex((current) => (current + 1) % TV_GAMES.length);
       if (wide) {
         setWipe(true);
         window.setTimeout(() => setWipe(false), 700);
@@ -132,16 +148,18 @@ export function TvBoardPage() {
   }, []);
 
   useEffect(() => {
-    if (featured.length === 0 || reducedMotion || !wide) return;
+    if (featured.length === 0 || reducedMotion || !wide || !dayPulse) return;
     const timer = window.setInterval(() => {
       if (celebrationRef.current) {
         pendingAd.current = true;
         return;
       }
+      const finishedAgo = lastFinishAt ? Date.now() - new Date(lastFinishAt).getTime() : Number.POSITIVE_INFINITY;
+      if (finishedAgo < IDLE_BEFORE_AD_MS) return;
       setFullscreenAd(true);
     }, FULLSCREEN_AD_EVERY_MS);
     return () => window.clearInterval(timer);
-  }, [featured.length, reducedMotion, wide]);
+  }, [dayPulse, featured.length, lastFinishAt, reducedMotion, wide]);
 
   useEffect(() => {
     if (!fullscreenAd) return;
@@ -209,13 +227,14 @@ export function TvBoardPage() {
     if (!celebration) {
       if (wide && pendingAd.current && featured.length > 0) {
         pendingAd.current = false;
-        setFullscreenAd(true);
+        const finishedAgo = lastFinishAt ? Date.now() - new Date(lastFinishAt).getTime() : Number.POSITIVE_INFINITY;
+        if (finishedAgo >= IDLE_BEFORE_AD_MS) setFullscreenAd(true);
       }
       return;
     }
     const timer = window.setTimeout(() => setCelebration(null), CELEBRATION_SHARE_MS);
     return () => window.clearTimeout(timer);
-  }, [celebration, featured.length, wide]);
+  }, [celebration, featured.length, lastFinishAt, wide]);
 
   const rest = useMemo(() => stats?.playerLeaderboard.slice(3, 10) ?? [], [stats]);
   const hardest = useMemo(() => stats?.hardestHoles.slice(0, 3) ?? [], [stats]);
@@ -230,19 +249,19 @@ export function TvBoardPage() {
     return merged;
   }, [dayPulse, stats]);
   const sceneBest = stats?.playerLeaderboard[0];
+  const yearBest = yearQuery.data?.playerLeaderboard[0];
   const activeAd = featured[featuredIndex % Math.max(featured.length, 1)];
+  const periodLine = `${periodBestLine("Týden", weekQuery.data?.playerLeaderboard[0])} · ${periodBestLine("Měsíc", monthQuery.data?.playerLeaderboard[0])}`;
+  const note = boardQuery.data?.note?.trim() || null;
 
   function selectGame(nextGame: ScoreGameType) {
-    setSceneIndex(findSceneIndex(period, nextGame));
-  }
-
-  function selectPeriod(nextPeriod: TvPeriod) {
-    setSceneIndex(findSceneIndex(nextPeriod, gameType));
+    const next = TV_GAMES.indexOf(nextGame);
+    if (next >= 0) setGameIndex(next);
   }
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col bg-mist text-ink lg:h-[100dvh] lg:overflow-hidden">
-      {wide && !reducedMotion && <PeriodWipe period={period} gameType={gameType} visible={wipe} />}
+      {wide && !reducedMotion && <PeriodWipe gameType={gameType} visible={wipe} />}
       {wide && <Celebration round={celebration} reducedMotion={reducedMotion} />}
       {wide && <FullscreenAd promo={fullscreenAd ? (activeAd ?? null) : null} reducedMotion={reducedMotion} />}
 
@@ -256,7 +275,7 @@ export function TvBoardPage() {
             >
               Výsledky
             </Link>
-            <p className="text-2xl font-semibold text-teal tabular-nums">{formatClock(now)}</p>
+            <VenueStatus now={now} clockClassName="text-2xl font-semibold text-teal tabular-nums" />
           </div>
         </div>
 
@@ -277,21 +296,7 @@ export function TvBoardPage() {
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-1.5 lg:gap-2">
-            {TV_PERIODS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => selectPeriod(item)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-sm",
-                  period === item ? "bg-teal text-white" : "text-ink/40",
-                )}
-              >
-                {PERIOD_LABELS[item]}
-              </button>
-            ))}
-          </div>
+          <p className="text-center text-sm text-ink/50">{periodLine}</p>
         </div>
 
         <div className="hidden items-center justify-self-end gap-3 lg:flex">
@@ -301,13 +306,19 @@ export function TvBoardPage() {
           >
             Výsledky
           </Link>
-          <p className="text-4xl font-semibold text-teal tabular-nums">{formatClock(now)}</p>
+          <VenueStatus now={now} clockClassName="text-4xl font-semibold text-teal tabular-nums" />
         </div>
       </header>
 
+      {note && (
+        <p className="relative z-10 truncate px-4 pb-1 text-center text-base font-semibold text-ink lg:px-6 lg:text-lg">
+          {note}
+        </p>
+      )}
+
       <main className="relative z-10 flex flex-col gap-4 px-4 pb-3 lg:grid lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1.25fr)_auto_minmax(0,0.8fr)] lg:gap-4 lg:px-6">
         <section className="shrink-0 lg:min-h-0 lg:shrink">
-          {emptyBoard ? (
+          {emptyDay ? (
             <EmptyMorning gameType={gameType} />
           ) : (
             <Podium
@@ -324,7 +335,7 @@ export function TvBoardPage() {
         <section className="grid shrink-0 grid-cols-1 gap-4 lg:min-h-0 lg:shrink lg:grid-cols-3 lg:gap-5">
           <div className="tv-card flex flex-col p-4 lg:min-h-0 lg:p-5">
             <p className="text-sm font-semibold text-teal">
-              {GAME_LABELS[gameType]} · {PERIOD_LABELS[period]} · 4–10
+              {GAME_LABELS[gameType]} · Dnes · 4–10
             </p>
             <ol className="mt-3 space-y-2 lg:min-h-0 lg:overflow-hidden">
               {rest.length === 0 && <li className="text-ink/45">Další jména se sem teprve dopíšou.</li>}
@@ -343,8 +354,10 @@ export function TvBoardPage() {
             {panel === "legend" && (
               <LegendChallenge
                 gameType={gameType}
-                bestTotal={sceneBest?.bestTotal ?? null}
-                bestName={sceneBest?.playerName ?? null}
+                recordTotal={yearBest?.bestTotal ?? null}
+                recordName={yearBest?.playerName ?? null}
+                todayTotal={sceneBest?.bestTotal ?? null}
+                todayName={sceneBest?.playerName ?? null}
               />
             )}
             {panel === "hardest" && (

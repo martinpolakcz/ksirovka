@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_HOLES } from "../lib/holes.js";
 
 export const promoSlots = ["ticker", "featured", "gallery"] as const;
 export const noticeKinds = ["news", "hot", "happened"] as const;
@@ -48,8 +49,12 @@ const optionalText = (max: number) =>
 
 export const uploadCourseImageSchema = z.object({
   gameType: z.enum(["fotbalgolf", "minigolf", "adventure"]),
-  hole: z.number().int().min(1).max(20),
+  hole: z.number().int().min(1).max(MAX_HOLES),
   image: z.string().min(32).max(3_500_000),
+});
+
+export const courseHoleCountSchema = z.object({
+  gameType: z.enum(["fotbalgolf", "minigolf", "adventure"]),
 });
 
 export const uploadPromoImageSchema = z.object({
@@ -58,7 +63,7 @@ export const uploadPromoImageSchema = z.object({
 
 export const courseHolePatchSchema = z.object({
   gameType: z.enum(["fotbalgolf", "minigolf", "adventure"]),
-  hole: z.number().int().min(1).max(20),
+  hole: z.number().int().min(1).max(MAX_HOLES),
   closed: z.boolean().optional(),
   par: z.number().int().min(1).max(8).optional(),
   imageUrl: optionalText(1000),

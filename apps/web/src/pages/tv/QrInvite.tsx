@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { renderSVG } from "uqr";
 
 export function QrInvite() {
-  const url = typeof window === "undefined" ? "https://ksirovka.cz/vysledky" : `${window.location.origin}/vysledky`;
+  const url = typeof window === "undefined" ? "https://ksirovka.martinpolak.cz/app" : `${window.location.origin}/app`;
   const svg = useMemo(
     () =>
       renderSVG(url, {

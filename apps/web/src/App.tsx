@@ -17,6 +17,7 @@ import { HopsalkovPricingPage } from "@/pages/hopsalkov/HopsalkovPricingPage";
 import { HopsalkovCampsPage } from "@/pages/hopsalkov/HopsalkovCampsPage";
 import { HopsalkovRulesPage } from "@/pages/hopsalkov/HopsalkovRulesPage";
 import { ResultsPage } from "@/pages/results/ResultsPage";
+import { ScorecardAppPage } from "@/pages/ScorecardAppPage";
 import { TvBoardPage } from "@/pages/tv/TvBoardPage";
 import { AdminLoginPage } from "@/pages/admin/AdminLoginPage";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
@@ -95,6 +96,7 @@ export default function App() {
             <Route index element={<HomePage />} />
             <Route path="novinky" element={<NewsListPage />} />
             <Route path="vysledky" element={<ResultsPage />} />
+            <Route path="app" element={<ScorecardAppPage />} />
             <Route path="novinky/:slug" element={<NewsDetailPage />} />
             <Route path="kontakt" element={<ContactPage />} />
             <Route path="driving-range" element={<DrivingRangePage />} />

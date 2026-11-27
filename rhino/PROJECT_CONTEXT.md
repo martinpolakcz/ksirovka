@@ -2,7 +2,7 @@
 > **Umístění souboru:** `rhino/PROJECT_CONTEXT.md`  
 > **Typ projektu:** Hybrid (Web SPA + Fastify API + Expo mobil)  
 > **Stav:** Produkční API+web na VPS běží (`c426816`)  
-> **Poslední aktualizace:** 2026-10-18 18:03
+> **Poslední aktualizace:** 2026-11-27 17:55
 
 ---
 
@@ -18,7 +18,7 @@ Tento soubor je **jediný zdroj pravdy** pro dlouhodobého AI agenta. Každá zm
   - API-first backend (obsah, kontakt, TV, admin, scorecard).
   - Mobilní **Kšírovka Scorecard** — **20 jamek, par 2** (všechny tři hry), 1–10 hráčů, formáty jednotlivci / dvojice / foursome / fourball. Pracovní kopie `ksirovka-app2`.
   - Sync dokončených kol: `POST /api/v1/scorecard/rounds` (idempotentní na `client_round_id`). Jamky 1–20, skóre 1–20 nebo `null` (přeskočení).
-  - Layout hřiště: `GET /api/v1/scorecard/course` + tabulka `score_course_holes`. Admin `/admin/jamky` umí jamku vypnout (rekonstrukce).
+  - Layout hřiště: `GET /api/v1/scorecard/course` + tabulka `score_course_holes`. Admin `/admin/jamky` umí jamku vypnout (rekonstrukce) a od 2026-11-27 přidat nebo ubrat jamku (1–36, nová na konec, maže se poslední).
   - Klubové žebříčky: `GET /api/v1/scorecard/stats?period=day|week|month|year` — na webu `/vysledky`, v appce obrazovka Žebříčky.
   - Oficiální žebříčky berou kola se skóre **na všech právě otevřených jamkách** a `finishedEarly === false`. Přeskočení otevřené jamky ve hře = neoficiální. Stará 18jamková kola zůstanou v historii. Období v TZ Europe/Prague.
   - Produkce na VPS: jeden image (web dist + Fastify), Caddy, Postgres. Image staví CI, server jen stahuje.
@@ -67,8 +67,8 @@ Expo účet: `martinpolak` (`martin.polak.cz@gmail.com`). EAS projekt: `@martinp
   - **AAAA = `2a0a:4cc0:61:4215:c477:34ff:feb2:9147`**. Z VPS `/health` přes `-6` = `e79e54e`. Z notebooku IPv6 timeout (lokální síť, ne VPS).
 - **SSH:** `$HOME/.ssh/netcup_ksirovka_ed25519` → `root@62.83.17.63` (Debian 13). Docker nainstalován `server-setup.sh`.
 - **Git / CI:** https://github.com/martinpolakcz/ksirovka — `main` `c426816`, CI success, image `ghcr.io/martinpolakcz/ksirovka:c426816`.
-- **Běží:** Caddy + `ksirovka-api` + Postgres. `/health` A i z VPS IPv6 = `c426816` (ověřeno 2026-10-18 18:03). Migrace `0013` tabulka `tv_promo_images`; drizzle 14 záznamů. Záloha před deployem `ksirovka-20261018-160029.sql.gz` (21 tabulek). Rollback = `e0ef76b`. Jamka 2 má tip, plánek je `null` — nahrát znovu v `/admin/jamky`.
-- **Lokálně (2026-09-25):** Colima znovu nastartovaná. Postgres volume byl plný (panic `No space left`); po `docker image prune -af` (~4.8 GB) je healthy, migrace `0004` aplikovaná, API na `:3801`. Expo Go Metro LAN `exp://192.168.1.37:8081`.
+- **Běží:** Caddy + `ksirovka-api` + Postgres. `/health` A i z VPS IPv6 = `c426816` (ověřeno 2026-10-18 18:03). Migrace `0013` tabulka `tv_promo_images`; drizzle 14 záznamů. Záloha před deployem `ksirovka-20261018-160029.sql.gz` (21 tabulek). Rollback = `e0ef76b`. Jamka 2 má plánek `null` — nahrát fotografii v `/admin/jamky`. Tip přes fotku se od 2026-10-24 v appce nekreslí.
+- **Lokálně (2026-11-01 09:20):** Postgres a Redis znovu nahoře, API `npm run dev` na `:3801`, `/health` = `dev`. Při startu doběhl lokální cron a posunul `podium_since` (jen tři medaile na lokální tabuli). Web pořád na `:3800`.
 
 Jediné místo s IP a doménami: `deploy/target.env`.
 
@@ -143,10 +143,10 @@ curl -fsS https://ksirovka.martinpolak.cz/health
 Postgres **nerecreatuj** kvůli env — `POSTGRES_PASSWORD` platí jen při prvním startu volume. Do API se dostane jen to, co je ve `deploy/docker-compose.yml` u `environment:` (`PG_PASSWORD`, `ADMIN_*`, `CORS_ORIGIN`, `LEGACY_SITE_URL`).
 
 #### iOS Scorecard (EAS → App Store Connect)
-Aktuální IPA v TestFlight: **1.0.0 (16)**. EAS **1.0.0 (21)** ve frontě `cabd99b5` + auto-submit `8618c259` (selfie, inbox, skinny, gramatika foursome). Hotové **1.0.0 (19)** `75ea33d1`. EAS image `sdk-54`. Rollback iOS = **1.0.0 (16)** `d8ab3c01`.
+Aktuální hotový build: **1.0.0 (21)** `cabd99b5`. Ve frontě **1.0.0 (22)** `76efea50` + auto-submit `4919bf0e` (2026-10-24, plánek bez textového tipu). EAS image `sdk-54`. Rollback iOS = **1.0.0 (21)** `cabd99b5`.
 
 #### Android Scorecard (EAS → Google Play)
-Účet schválený 2026-09-23. AAB **1.0.0 (16)** `d392ea43` + preview APK `60cfbda0` ve frontě (2026-10-18). Hotové **1.0.0 (14)** `e5e5ea9f`. `eas submit` pořád bez Service Account JSON. V Console zůstává AAB **1.0.0 (7)** `8ef4aa05`. Playbook: `rhino/android-play-store.md`.
+Účet schválený 2026-09-23. Hotové AAB **1.0.0 (16)** `d392ea43` a preview APK `60cfbda0`. Ve frontě AAB **1.0.0 (17)** `ea0c84bb` (2026-10-24, plánek bez textového tipu). `eas submit` pořád bez Service Account JSON. V Console zůstává AAB **1.0.0 (7)** `8ef4aa05`. Playbook: `rhino/android-play-store.md`.
 
 ```bash
 cd /Users/martin.polak/Projects/ksirovka-app2/ksirovka-app
@@ -206,7 +206,7 @@ První Play submit = internal testing. Tester instaluje přes **opt-in odkaz + O
 - [x] **Nasadit `e79e54e`** — 2026-09-25. Unikátní přezdívky (`score_profiles` + `POST /scorecard/profile`). `/health` IPv4 i z VPS IPv6 = `e79e54e`. Záloha `ksirovka-20260925-104312.sql.gz`. Rollback = `9afc089`.
 - [x] **Nasadit `9b01dcf`** — 2026-09-25. `GET /scorecard/profile?email=` pro doplnění přezdívky. `/health` A i IPv6 z VPS = `9b01dcf`. Záloha `ksirovka-20260925-131651.sql.gz`. Rollback = `e79e54e`.
 - [x] **Scorecard: 20 jamek, uložení, landscape, share karta** — 2026-10-17. Nasazeno API `c16b46e` (migrace `0005`, `/admin/jamky`, oficiál = otevřené jamky). Mobil app2: poslední jamka Alert Chceš uložit?, SCORECARD, landscape tabulka, skip, share PNG sheet. iOS **1.0.0 (15)** v App Store Connect. Android AAB **1.0.0 (10)** v EAS, Play submit bez service account.
-- [ ] **Otestovat kolo v TestFlight 19** — tip na plánku (náhled i fullscreen), par z `/admin/jamky`. 17: tlačítka, share název, selfie.
+- [ ] **Otestovat kolo v TestFlight 22** — plánek bez textového tipu (ten je na fotografii), par z `/admin/jamky`. Build ve frontě `76efea50`.
 - [x] **Nasadit share kartu + plánky PNG** — 2026-10-18. API `4403a4c`. Migrace `0007`/`0008`.
 - [x] **Admin jamky: par + tip nesaže plánek** — 2026-10-18. Nasazeno API `00654e3` (`/health` sedí). Záloha `ksirovka-20261018-094219.sql.gz`. Rollback = `4403a4c`. Zod `optionalText` už nemění vynechané pole na `null`. `/admin/jamky` má par 1–8 (default 2) a jedno Uložit (par+tip). TV: mřížka Právě dohráli + poslední selfie v panelu. Mobil commity `6c1916a` + bump `5183b17`. EAS iOS **1.0.0 (19)** + Android AAB 14. Jamku 2 je potřeba znovu nahrát (plánek zmizel starým bugem).
 - [x] **TV reklamy z ksirovka.cz** — 2026-09-20. 15 záznamů v `tv_promos` lokálně i na prod (8 původních + 7 z hero/dlaždic). Image pořád `9afc089`, jen data. `npm run db:seed-tv` doplní chybějící.
@@ -229,7 +229,7 @@ První Play submit = internal testing. Tester instaluje přes **opt-in odkaz + O
 - [x] **Unikátní přezdívka** — 2026-09-25. `POST /api/v1/scorecard/profile` + tabulka `score_profiles` (unique `nickname_normalized`). Stejný e-mail smí svou přezdívku měnit. Cizí přezdívka nebo jméno z cizího odeslaného kola = 409. Mobil bez on-line uložení nepustí. Migrace `0004`. Na prod v `e79e54e` (ověřeno: prázdný POST vrací 400 validation).
 - [x] **Nové kolo: lepicí start** — 2026-09-25. Tlačítko Začít kolo je pořád dole, typ/formát/hráči se srolují.
 - [x] **Scorecard: zápis + potvrzení jamky** — 2026-09-25. Skóre je hned nahoře, jamky jako tečky. Par je jen návrh; na pořadí a do kola se zapíše až **Potvrdit jamku**. Zrušit je text pod tlačítkem nad safe area, ne uříznuté.
-- [x] **Plánky jamek ve hře** — 2026-10-17. API `3070e34` (migrace `0006`). 2026-10-18: upload PNG/JPEG na `/uploads/holes/…`. Tip je v appce na náhledu i ve fullscreen. Par u jamky se mění v adminu. Detail: `rhino/hole-maps.md`.
+- [x] **Plánky jamek ve hře** — 2026-10-17. API `3070e34` (migrace `0006`). 2026-10-18: upload PNG/JPEG na `/uploads/holes/…`. 2026-10-24: tip se v appce už nekreslí, je napsaný na fotografii. Par u jamky se mění v adminu. Detail: `rhino/hole-maps.md`.
 - [x] **Scorecard: tři akce jako tlačítka** — 2026-10-18. Přeskočit / Ukončit / Zrušit pod Potvrdit jamku jsou orámovaná tlačítka (ikona + krátký popisek), ne zlatý text. Zrušit je červené.
 - [x] **Share karta: copy + název souboru** — 2026-10-18. Věta „Nakopal jsem to sem…“ z karty pryč. Soubor `ksirovka_YYYY-MM-DD_jmeno.jpg` (Praha, bez diakritiky).
 - [x] **Share karta na TV** — 2026-10-18. Overlay 11 s. Pódium má původní jméno/skóre/kola a fotku hráče (ne celou brand kartu místo #1). Právě dohráli = 6 minikaret s fotkou, nejstarší vlevo, nový zprava. `shareCardUrl` je relativní `/api/v1/…` (lokální proxy i prod stejný origin).
@@ -277,6 +277,9 @@ První Play submit = internal testing. Tester instaluje přes **opt-in odkaz + O
 - [x] **Commit + deploy pódium/galerie/ticker/kampaně** — 2026-10-18. API `1f1d713` na prod (`/health` A i IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/39139927510. Záloha `ksirovka-20261018-152037.sql.gz`. Rollback = `7eb23e6`. Staging se nenasazoval (pořád není živý); migrace 0011/0012 jen přidávají sloupce. Mobil/EAS beze změny.
 - [x] **Commit + deploy kroužky/rohy/upload reklam** — 2026-10-18. API `e0ef76b` na prod (`/health` A i IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/39141974074. Záloha `ksirovka-20261018-154811.sql.gz`. Rollback = `1f1d713`. Migrace `0013` jen přidává tabulku. Mobil/EAS beze změny.
 - [x] **Commit + deploy TV overlay bez fotky** — 2026-10-18. API `c426816` na prod (`/health` A i IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/39143025738. Záloha `ksirovka-20261018-160029.sql.gz` (21 tabulek). Rollback = `e0ef76b`. Žádná migrace. Mobil/EAS beze změny. Staging se nenasazoval.
+- [x] **EAS bez tipu na plánku** — 2026-10-24. iOS **1.0.0 (22)** `76efea50` + submit `4919bf0e`. Android AAB **17** `ea0c84bb`. Web se nenasazoval. Mobilní změna ještě není v gitu.
+- [x] **TV: dnešek, par, QR, rekord, klid** — 2026-10-31 v kódu, ještě nenasazeno. Pódium drží dnes a střídá hru. QR na `/app`. Vs par z paru jamek. Letošní rekord z dat. Počasí a zavíračka v hlavičce. Celoplošná reklama až po 4 min klidu. Pruh: zavřená jamka nebo novinka z adminu.
+- [x] **Admin jamky: přidat a ubrat** — 2026-11-27 v kódu, ještě nenasazeno. `/admin/jamky` přidá jamku na konec nebo smaže poslední (1–36). Bez migrace.
 
 ---
 
@@ -330,9 +333,9 @@ Mobil (Expo) --POST /api/v1/scorecard/rounds--> Fastify + Postgres (VPS)
 - TV admin `/admin/kola`: jedno kolo lze schovat/smazat (nevhodné jméno). Noční cron ani ruční tlačítka **nemažou kola** — jen nastaví `podium_since`, takže na `/tv` se vyčistí **jen tři medaile**. Místa 4–10, Právě dohráli, `/vysledky` a strategie zůstanou. `/admin/jamky` vypíná jamky v rekonstrukci. Cron běží v procesu API jednou denně v `runHour` Europe/Prague. Výchozí vypnuto.
 - `score_profiles.platform` (`ios`/`android`/`other`) a `locale` (`cs`/`sk`/…) se doplní z appky při `POST /scorecard/profile` a při odeslání kola. Migrace `0009`. `birth_year`, `photo`/`photo_mime`, `notices_opt_in` = migrace `0010`.
 - Inbox kampaní: admin `POST /admin/notices` (kind `news`/`hot`/`happened`) jen na profily s e-mailem a `notices_opt_in`. `GET /admin/notices` je historie odeslaných (titulek, druh, čas, příjemci, přečteno) ve Skladbě zprávy. Ve skladbě na `/admin/strategie` je pop-up Koho oslovit (konkrétní / všichni). Appka `GET /scorecard/notices?email=` + `POST .../read`. Bez lock-screen push.
-- Pars žijí v `score_course_holes` (default 2, admin 1–8). Appka si layout stáhne; bez API padá na 20× par 2. Plánek = PNG/JPEG v `score_course_hole_images`, veřejně `/uploads/holes/{hra}/{n}`. PATCH jamky posílá jen změněná pole — vynechané `undefined` nesmí spadnout na `null` (mazalo by plánek).
-- TV reklamy: tabulka `tv_promos`, admin `/admin` → reklamy, board `GET /api/v1/tv/board`. Rychlost lišty je `tv_data_settings.ticker_seconds` (8–120, default 36), posuvník na Reklamách. Obrázek jde nahrát jako PNG/JPEG (`POST /admin/promos/:id/image`) do `tv_promo_images`, veřejně `/uploads/promos/:id`; URL pole zůstává. Výchozí sada 15 kusů v `apps/api/src/data/tv-promos.ts` (hero + dlaždice ksirovka.cz). Na prod nahráno 2026-09-20 (15 řádků). Pravý sloupec `/tv` je celý reklama; QR je plovoucí lístek vpravo dole nad tickerem (ne karta nad reklamou).
-- Share karta kola: tabulka `score_round_share_cards` (1:1 na kolo). Mobil po fotce ze hry POSTuje JPEG (max ~2,5 MB) — parta/jamka, ne obličej do žebříčku. Bez fotky se JPEG neposílá. `/tv` overlay je vždy tmavá karta „Právě dohráli“ (11 s): JPEG když je, jinak HTML dvojče s `winnerPhotoUrl` nebo iniciálou. Admin `/admin/galerie` je přehled všech fotek ze hry i selfie (`GET /admin/game-photos`, `GET /admin/profile-photos`) se stažením. `POST .../tv` založí `tv_promos.slot=gallery`. `/tv` pódium: `podiumLeaderboard` (kola od `podium_since`); 4–10 a Právě dohráli z celého období. GET share-card / profile-photo má `Cross-Origin-Resource-Policy: cross-origin`. Caddy `request_body max_size 5MB`.
+- Pars žijí v `score_course_holes` (default 2, admin 1–8). Počet jamek na hru je 1–36: `POST /admin/course/holes` přidá další s parem 2, `DELETE /admin/course/holes?gameType=` smaže poslední i její plánek. Stará kola se nemažou. Appka si layout stáhne; bez API padá na 20× par 2. Plánek = PNG/JPEG v `score_course_hole_images`, veřejně `/uploads/holes/{hra}/{n}`. PATCH jamky posílá jen změněná pole — vynechané `undefined` nesmí spadnout na `null` (mazalo by plánek).
+- TV reklamy: tabulka `tv_promos`, admin `/admin` → reklamy, board `GET /api/v1/tv/board`. Rychlost lišty je `tv_data_settings.ticker_seconds` (8–120, default 36), posuvník na Reklamách. Obrázek jde nahrát jako PNG/JPEG (`POST /admin/promos/:id/image`) do `tv_promo_images`, veřejně `/uploads/promos/:id`; URL pole zůstává. Výchozí sada 15 kusů v `apps/api/src/data/tv-promos.ts` (hero + dlaždice ksirovka.cz). Na prod nahráno 2026-09-20 (15 řádků). Pravý sloupec `/tv` je celý reklama; QR je plovoucí lístek vpravo dole nad tickerem a vede na `/app` (TestFlight), ne na `/vysledky`. Celoplošná reklama jen když 4 minuty nikdo nedohral. Hlavička má teplotu z Open-Meteo a dnešní zavírací hodinu. Pruh nad pódiem: zavřená jamka, jinak nejnovější `hot`/`news` z posledních 14 dní.
+- Share karta kola: tabulka `score_round_share_cards` (1:1 na kolo). Mobil po fotce ze hry POSTuje JPEG (max ~2,5 MB) — parta/jamka, ne obličej do žebříčku. Bez fotky se JPEG neposílá. `/tv` overlay je vždy tmavá karta „Právě dohráli“ (11 s): JPEG když je, jinak HTML dvojče s `winnerPhotoUrl` nebo iniciálou. „Pod par“ na té kartě je `winnerVsPar` ze součtu parů zahraných jamek, ne `jamky × 2`. Admin `/admin/galerie` je přehled všech fotek ze hry i selfie (`GET /admin/game-photos`, `GET /admin/profile-photos`) se stažením. `POST .../tv` založí `tv_promos.slot=gallery`. `/tv` pódium i místa 4–10 drží **dnes** a střídají jen hru (18 s). Týden a měsíc jsou menší řádek pod přepínačem her. Letošní rekord je nejlepší kolo roku, ne vymyšlená jména. Prázdné ráno s kávou jen když dnes není žádné kolo. GET share-card / profile-photo má `Cross-Origin-Resource-Policy: cross-origin`. Caddy `request_body max_size 5MB`.
 
 ---
 

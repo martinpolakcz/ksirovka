@@ -134,6 +134,7 @@ export interface ScorecardStats {
     playerCount: number;
     winnerName: string;
     winnerTotal: number;
+    winnerVsPar?: number | null;
     winnerPhotoUrl?: string | null;
     shareCardUrl?: string | null;
     standings: Array<{ name: string; total: number; rank: number; photoUrl?: string | null }>;
@@ -159,6 +160,7 @@ export interface TvPromo {
 
 export interface TvBoard {
   tickerSeconds: number;
+  note: string | null;
   promos: {
     ticker: TvPromo[];
     featured: TvPromo[];
@@ -486,6 +488,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  addAdminCourseHole: (gameType: ScoreGameType) =>
+    fetchAdmin<{ hole: CourseHole; games: CourseGames }>("/admin/course/holes", {
+      method: "POST",
+      body: JSON.stringify({ gameType }),
+    }),
+  removeAdminCourseHole: (gameType: ScoreGameType) =>
+    fetchAdmin<{ removed: number; games: CourseGames }>(
+      `/admin/course/holes?gameType=${encodeURIComponent(gameType)}`,
+      { method: "DELETE" },
+    ),
   getAdminMarketing: () => fetchAdmin<MarketingSnapshot>("/admin/marketing"),
   sendAdminNotice: (payload: {
     kind: NoticeKind;
