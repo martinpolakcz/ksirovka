@@ -2,7 +2,7 @@
 > **Umístění souboru:** `rhino/PROJECT_CONTEXT.md`  
 > **Typ projektu:** Hybrid (Web SPA + Fastify API + Expo mobil)  
 > **Stav:** Produkční API+web na VPS běží (`de8adcf`)  
-> **Poslední aktualizace:** 2026-11-27 18:09
+> **Poslední aktualizace:** 2026-12-09 22:55
 
 ---
 
@@ -327,7 +327,7 @@ Mobil (Expo) --POST /api/v1/scorecard/rounds--> Fastify + Postgres (VPS)
      +--GET /api/v1/scorecard/stats                 +-- Web /vysledky + /tv (karta přes GET /share-cards/:id)
 ```
 - Idempotence: unikátní `client_round_id`; duplicita vrací `{ success: true, duplicate: true }`.
-- Login v appce je lokální profil (e-mail + jméno + přezdívka + rok narození + selfie + souhlas s novinkami v AsyncStorage), ne OIDC. Bez e-mailu/jména/přezdívky appka nepustí dál. Nové uložení vyžaduje rok 1920–2018, fotku a zaškrtnuté novinky. Přezdívka musí být unikátní; na žebříček jde přezdívka, na TV pódium profilová fotka (`GET /scorecard/profile-photos/:id`).
+- Login v appce je lokální profil (e-mail + jméno + přezdívka + rok narození + selfie + souhlas s novinkami v AsyncStorage), ne OIDC. Bez e-mailu/jména/přezdívky appka nepustí dál. Nové uložení vyžaduje rok 1920–2018, fotku a zaškrtnuté novinky. Přezdívka musí být unikátní; na žebříček jde přezdívka, na TV pódium profilová fotka (`GET /scorecard/profile-photos/:id`). Od 2026-12-09 má profil `public_code` (migrace `0014`, ještě není na prod): QR na Můj profil je `https://ksirovka.martinpolak.cz/hrac/{code}?n={přezdívka}`. `GET /scorecard/players/:code` vrací jen přezdívku a fotku. `GET /scorecard/players/check?nickname=` vrací jen `{ taken }`.
 - Store build jde na HTTPS `https://ksirovka.martinpolak.cz/api/v1`.
 - TV admin `/admin/kola`: jedno kolo lze schovat/smazat (nevhodné jméno). Noční cron ani ruční tlačítka **nemažou kola** — jen nastaví `podium_since`, takže na `/tv` se vyčistí **jen tři medaile**. Místa 4–10, Právě dohráli, `/vysledky` a strategie zůstanou. `/admin/jamky` vypíná jamky v rekonstrukci. Cron běží v procesu API jednou denně v `runHour` Europe/Prague. Výchozí vypnuto.
 - `score_profiles.platform` (`ios`/`android`/`other`) a `locale` (`cs`/`sk`/…) se doplní z appky při `POST /scorecard/profile` a při odeslání kola. Migrace `0009`. `birth_year`, `photo`/`photo_mime`, `notices_opt_in` = migrace `0010`.
@@ -341,6 +341,8 @@ Mobil (Expo) --POST /api/v1/scorecard/rounds--> Fastify + Postgres (VPS)
 ## 11. Mobilní UI (liquid glass)
 - Obal: `Screen` = `LinearGradient` z aktuálního skinu (default Kšírovka `#111f19 → #21382d`); horní řádek v toku pod safe area (počasí vlevo, jazyk vpravo), ne overlay. Skin se volí v Můj profil (`themeId`: `ksirovka` / `liga` / `modry-svet` / `poustni-palac` / `okruh` / `ledova-rise`). Packy v `src/theme/packs.ts`. Share JPEG a TV zůstávají klubové.
 - `Card` = `rgba(38,68,53,0.85)` v toku, ne overlay.
-- Jediné místo, kde chrom sedí na obsahu: **scorecard** — `LiveStandings` (0.95) + akční tlačítka pod `ScrollView` (v toku, ne `absolute`). Pod **Potvrdit jamku** jsou tři orámovaná tlačítka (Přeskočit / Ukončit / Zrušit). Na šířku je fullscreen `GameScorecard` (živá data). Sdílení = JPEG karta `ksirovka_datum_hrac.jpg` + systémový share sheet; po uložení kola se composer otevře kvůli fotce ze hry (galerie/TV).
+- **Scorecard:** mřížka jamek zůstává nahoře. Prostředek je jeden skrol: plánek, nápověda, řádky hráčů (`flexShrink: 0`), potom průběžné pořadí. Pořadí je až za posledním hráčem, ať nepřekryje údery (2026-12-09, ještě není v TestFlightu). Dole zůstávají přilepené Potvrdit jamku a tři akce (Přeskočit / Ukončit / Zrušit). Na šířku je fullscreen `GameScorecard`. Sdílení = JPEG karta `ksirovka_datum_hrac.jpg` + systémový share sheet; po uložení kola se composer otevře kvůli fotce ze hry (galerie/TV).
 - Detail auditu: `rhino/ui-liquid-glass.md`.
 - **Logo (2026-09-20):** motiv tyrkys + oranžový oblouk + tečka. `Logo.tsx` bere `assets/logo-mark.png`. Store ikony v 1.0.0 (5) / Android versionCode 2.
+- **Ikony typu hry (2026-12-09):** na Novém kole emoji u Fotbalgolfu, minigolfu a adventure golfu z 28 na 18. Jen `ksirovka-app2`, ještě není v TestFlightu ani v gitu.
+- **QR spoluhráči (2026-12-09):** na Můj profil je QR. Na Novém kole první řádek je přihlášený hráč, ostatní se napíšou nebo naskenují. Vlastní a duplicitní QR se odmítne, cizí kód se nepřidá. Bez signálu se vezme přezdívka z kódu, se signálem aktuální ze serveru. Ruční shoda s profilem nabídne sken nebo přidat jen jako jméno. Poslední parta (kód + přezdívka, max 8) je jen v telefonu. Historie kola zůstává u hosta. Ještě není na prod ani v TestFlightu. Potřebuje migraci `0014` a `expo-camera`.

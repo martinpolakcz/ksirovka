@@ -172,6 +172,7 @@ export const scoreProfiles = pgTable("score_profiles", {
   name: text("name").notNull(),
   nickname: text("nickname").notNull(),
   nicknameNormalized: text("nickname_normalized").notNull().unique(),
+  publicCode: text("public_code").notNull().unique(),
   platform: text("platform"),
   locale: text("locale"),
   birthYear: integer("birth_year"),

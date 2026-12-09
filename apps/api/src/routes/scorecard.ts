@@ -28,12 +28,15 @@ import {
   periodTruncUnit,
 } from "../lib/scorecard.js";
 import { rememberProfileDevice } from "../lib/marketing.js";
+import { generatePublicCode, isPublicCode, playerPhotoPublicUrl } from "../lib/player-qr.js";
 import { decodeShareCard, profilePhotoPublicUrl, shareCardPublicUrl } from "../lib/share-card.js";
 import { getTvDataSettings, roundsAfter } from "../lib/tv-data.js";
 import { markNoticeReadSchema } from "../schemas/admin.js";
 import {
   clientRoundIdParamSchema,
   lookupProfileQuerySchema,
+  nicknameCheckQuerySchema,
+  playerCodeParamSchema,
   roundIdParamSchema,
   statsQuerySchema,
   submitRoundSchema,
@@ -350,6 +353,7 @@ export async function scorecardRoutes(app: FastifyInstance) {
           id: scoreProfiles.id,
           birthYear: scoreProfiles.birthYear,
           photoMime: scoreProfiles.photoMime,
+          publicCode: scoreProfiles.publicCode,
         })
         .from(scoreProfiles)
         .where(eq(scoreProfiles.emailNormalized, emailNormalized))
@@ -386,6 +390,11 @@ export async function scorecardRoutes(app: FastifyInstance) {
         ...photoFields,
       };
 
+      const publicCode =
+        existing?.publicCode && isPublicCode(existing.publicCode)
+          ? existing.publicCode
+          : generatePublicCode();
+
       if (existing) {
         await db
           .update(scoreProfiles)
@@ -394,6 +403,7 @@ export async function scorecardRoutes(app: FastifyInstance) {
             name,
             nickname,
             nicknameNormalized,
+            publicCode,
             ...device,
             ...extra,
             updatedAt: now,
@@ -406,6 +416,7 @@ export async function scorecardRoutes(app: FastifyInstance) {
           name,
           nickname,
           nicknameNormalized,
+          publicCode,
           platform: device.platform ?? null,
           locale: device.locale ?? null,
           birthYear: parsed.data.birthYear ?? null,
@@ -414,7 +425,7 @@ export async function scorecardRoutes(app: FastifyInstance) {
         });
       }
 
-      return { success: true, nickname };
+      return { success: true, nickname, publicCode };
     },
   );
 
@@ -445,6 +456,7 @@ export async function scorecardRoutes(app: FastifyInstance) {
           email: scoreProfiles.email,
           name: scoreProfiles.name,
           nickname: scoreProfiles.nickname,
+          publicCode: scoreProfiles.publicCode,
           birthYear: scoreProfiles.birthYear,
           noticesOptIn: scoreProfiles.noticesOptIn,
           photoMime: scoreProfiles.photoMime,
@@ -462,12 +474,98 @@ export async function scorecardRoutes(app: FastifyInstance) {
         email: profile.email,
         name: profile.name,
         nickname: profile.nickname,
+        publicCode: profile.publicCode,
         birthYear: profile.birthYear,
         noticesOptIn: profile.noticesOptIn,
         photoUrl: profile.photoMime ? profilePhotoPublicUrl(profile.id, profile.updatedAt) : null,
       };
     },
   );
+
+  app.get(
+    "/scorecard/players/check",
+    {
+      config: {
+        rateLimit: {
+          max: config.SCORECARD_RATE_LIMIT_MAX,
+          timeWindow: config.SCORECARD_RATE_LIMIT_WINDOW_MS,
+          keyGenerator: (req) => `scorecard-player-check:${req.ip}`,
+        },
+      },
+    },
+    async (request, reply) => {
+      const parsed = nicknameCheckQuerySchema.safeParse(request.query);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: "Validation failed" });
+      }
+      const [row] = await db
+        .select({ id: scoreProfiles.id })
+        .from(scoreProfiles)
+        .where(eq(scoreProfiles.nicknameNormalized, normalizePlayerName(parsed.data.nickname)))
+        .limit(1);
+      return { taken: Boolean(row) };
+    },
+  );
+
+  app.get(
+    "/scorecard/players/:code",
+    {
+      config: {
+        rateLimit: {
+          max: config.SCORECARD_RATE_LIMIT_MAX,
+          timeWindow: config.SCORECARD_RATE_LIMIT_WINDOW_MS,
+          keyGenerator: (req) => `scorecard-player:${req.ip}`,
+        },
+      },
+    },
+    async (request, reply) => {
+      const params = playerCodeParamSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.status(400).send({ error: "Validation failed" });
+      }
+      const [profile] = await db
+        .select({
+          nickname: scoreProfiles.nickname,
+          photoMime: scoreProfiles.photoMime,
+          publicCode: scoreProfiles.publicCode,
+          updatedAt: scoreProfiles.updatedAt,
+        })
+        .from(scoreProfiles)
+        .where(eq(scoreProfiles.publicCode, params.data.code))
+        .limit(1);
+      if (!profile) {
+        return reply.status(404).send({ error: "not_found" });
+      }
+      return {
+        nickname: profile.nickname,
+        photoUrl: profile.photoMime ? playerPhotoPublicUrl(profile.publicCode, profile.updatedAt) : null,
+      };
+    },
+  );
+
+  app.get("/scorecard/players/:code/photo", async (request, reply) => {
+    const params = playerCodeParamSchema.safeParse(request.params);
+    if (!params.success) {
+      return reply.status(400).send({ error: "Validation failed" });
+    }
+    const [row] = await db
+      .select({
+        mime: scoreProfiles.photoMime,
+        data: scoreProfiles.photo,
+      })
+      .from(scoreProfiles)
+      .where(eq(scoreProfiles.publicCode, params.data.code))
+      .limit(1);
+    if (!row?.mime || !row.data) {
+      return reply.status(404).send({ error: "not_found" });
+    }
+    const bytes = Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data);
+    return reply
+      .header("Cache-Control", "public, max-age=300")
+      .header("Cross-Origin-Resource-Policy", "cross-origin")
+      .type(row.mime)
+      .send(bytes);
+  });
 
   app.get(
     "/scorecard/notices",

@@ -95,6 +95,14 @@ export const roundIdParamSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
 
+export const playerCodeParamSchema = z.object({
+  code: z.string().regex(/^[a-f0-9]{16}$/),
+});
+
+export const nicknameCheckQuerySchema = z.object({
+  nickname: z.string().trim().min(2).max(32),
+});
+
 export type SubmitRoundInput = z.infer<typeof submitRoundSchema>;
 export type StatsPeriod = (typeof statPeriods)[number];
 export type GameType = (typeof gameTypes)[number];
