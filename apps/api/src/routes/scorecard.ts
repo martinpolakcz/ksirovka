@@ -365,21 +365,11 @@ export async function scorecardRoutes(app: FastifyInstance) {
 
       const fullSave =
         parsed.data.birthYear != null || parsed.data.photo != null || parsed.data.noticesOptIn != null;
-      if (!existing && fullSave) {
-        if (parsed.data.birthYear == null || parsed.data.noticesOptIn !== true || !photo || "error" in photo) {
-          return reply.status(400).send({ error: "profile_incomplete" });
-        }
+      if (!existing && fullSave && parsed.data.birthYear == null) {
+        return reply.status(400).send({ error: "profile_incomplete" });
       }
-      if (existing && fullSave) {
-        if (parsed.data.birthYear == null && existing.birthYear == null) {
-          return reply.status(400).send({ error: "profile_incomplete" });
-        }
-        if (parsed.data.noticesOptIn !== true) {
-          return reply.status(400).send({ error: "profile_incomplete" });
-        }
-        if (!photo && !existing.photoMime) {
-          return reply.status(400).send({ error: "profile_incomplete" });
-        }
+      if (existing && fullSave && parsed.data.birthYear == null && existing.birthYear == null) {
+        return reply.status(400).send({ error: "profile_incomplete" });
       }
 
       const photoFields =
