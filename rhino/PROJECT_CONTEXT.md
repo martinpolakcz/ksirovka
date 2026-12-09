@@ -1,8 +1,8 @@
 # PROJECT CONTEXT: Kšírovka
 > **Umístění souboru:** `rhino/PROJECT_CONTEXT.md`  
 > **Typ projektu:** Hybrid (Web SPA + Fastify API + Expo mobil)  
-> **Stav:** Produkční API+web na VPS běží (`de8adcf`)  
-> **Poslední aktualizace:** 2026-12-09 22:55
+> **Stav:** Produkční API+web na VPS běží (`b431c48`)  
+> **Poslední aktualizace:** 2026-12-09 22:59
 
 ---
 
@@ -66,8 +66,8 @@ Expo účet: `martinpolak` (`martin.polak.cz@gmail.com`). EAS projekt: `@martinp
   - `ksirovka.martinpolak.cz` **A = 62.83.17.63**. `/health` přes IPv4 = `e79e54e`.
   - **AAAA = `2a0a:4cc0:61:4215:c477:34ff:feb2:9147`**. Z VPS `/health` přes `-6` = `e79e54e`. Z notebooku IPv6 timeout (lokální síť, ne VPS).
 - **SSH:** `$HOME/.ssh/netcup_ksirovka_ed25519` → `root@62.83.17.63` (Debian 13). Docker nainstalován `server-setup.sh`.
-- **Git / CI:** https://github.com/martinpolakcz/ksirovka — `main` `de8adcf`, CI success, image `ghcr.io/martinpolakcz/ksirovka:de8adcf`.
-- **Běží:** Caddy + `ksirovka-api` + Postgres. `/health` A i z VPS IPv6 = `de8adcf` (ověřeno 2026-11-27 18:09). Migrace beze změny (`0013`). Záloha před deployem `ksirovka-20261127-170750.sql.gz` (21 tabulek). Rollback = `c426816`. Jamka 2 má plánek `null` — nahrát fotografii v `/admin/jamky`. Tip přes fotku se od 2026-10-24 v appce nekreslí.
+- **Git / CI:** https://github.com/martinpolakcz/ksirovka — `main` `b431c48`, CI success, image `ghcr.io/martinpolakcz/ksirovka:b431c48`.
+- **Běží:** Caddy + `ksirovka-api` + Postgres. `/health` A i z VPS IPv6 = `b431c48` (ověřeno 2026-12-09 22:59). Migrace `0014` `public_code` (výchozí hodnota, ať starý image pořád vloží profil). Záloha před deployem `ksirovka-20261209-215859.sql.gz` (21 tabulek). Rollback = `de8adcf`. Neznámý kód hráče vrací 404. Jamka 2 má plánek `null` — nahrát fotografii v `/admin/jamky`. Tip přes fotku se od 2026-10-24 v appce nekreslí.
 - **Lokálně (2026-11-01 09:20):** Postgres a Redis znovu nahoře, API `npm run dev` na `:3801`, `/health` = `dev`. Při startu doběhl lokální cron a posunul `podium_since` (jen tři medaile na lokální tabuli). Web pořád na `:3800`.
 
 Jediné místo s IP a doménami: `deploy/target.env`.
@@ -279,6 +279,7 @@ První Play submit = internal testing. Tester instaluje přes **opt-in odkaz + O
 - [x] **Commit + deploy TV overlay bez fotky** — 2026-10-18. API `c426816` na prod (`/health` A i IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/39143025738. Záloha `ksirovka-20261018-160029.sql.gz` (21 tabulek). Rollback = `e0ef76b`. Žádná migrace. Mobil/EAS beze změny. Staging se nenasazoval.
 - [x] **EAS bez tipu na plánku** — 2026-10-24. iOS **1.0.0 (22)** `76efea50` + submit `4919bf0e`. Android AAB **17** `ea0c84bb`. Web se nenasazoval. Mobilní změna ještě není v gitu.
 - [x] **TV + počet jamek na prod** — 2026-11-27. API `de8adcf` (`/health` A i z VPS IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/46039053095. Záloha `ksirovka-20261127-170750.sql.gz` (21 tabulek). Rollback = `c426816`. Žádná migrace. Staging se nenasazoval (není živý). Pódium drží dnes a střídá hru. QR na `/app`. Vs par z paru jamek. Letošní rekord z dat. Počasí a zavíračka v hlavičce. Celoplošná reklama až po 4 min klidu. Pruh: zavřená jamka nebo novinka z adminu. `/admin/jamky` přidá jamku na konec nebo smaže poslední (1–36). Mobil/EAS beze změny.
+- [x] **Veřejný kód profilu na prod** — 2026-12-09. API `b431c48` (`/health` A i z VPS IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/48414806926. Záloha `ksirovka-20261209-215859.sql.gz` (21 tabulek). Rollback = `de8adcf`. Migrace `0014` jen přidává `public_code` s výchozí hodnotou. Staging se nenasazoval (není živý). Neznámý kód vrací 404. iOS 23 a Android 18 jsou ve frontě EAS, ještě nejsou v obchodě.
 
 ---
 
@@ -327,7 +328,7 @@ Mobil (Expo) --POST /api/v1/scorecard/rounds--> Fastify + Postgres (VPS)
      +--GET /api/v1/scorecard/stats                 +-- Web /vysledky + /tv (karta přes GET /share-cards/:id)
 ```
 - Idempotence: unikátní `client_round_id`; duplicita vrací `{ success: true, duplicate: true }`.
-- Login v appce je lokální profil (e-mail + jméno + přezdívka + rok narození + selfie + souhlas s novinkami v AsyncStorage), ne OIDC. Bez e-mailu/jména/přezdívky appka nepustí dál. Nové uložení vyžaduje rok 1920–2018, fotku a zaškrtnuté novinky. Přezdívka musí být unikátní; na žebříček jde přezdívka, na TV pódium profilová fotka (`GET /scorecard/profile-photos/:id`). Od 2026-12-09 má profil `public_code` (migrace `0014`, ještě není na prod): QR na Můj profil je `https://ksirovka.martinpolak.cz/hrac/{code}?n={přezdívka}`. `GET /scorecard/players/:code` vrací jen přezdívku a fotku. `GET /scorecard/players/check?nickname=` vrací jen `{ taken }`.
+- Login v appce je lokální profil (e-mail + jméno + přezdívka + rok narození + selfie + souhlas s novinkami v AsyncStorage), ne OIDC. Bez e-mailu/jména/přezdívky appka nepustí dál. Nové uložení vyžaduje rok 1920–2018, fotku a zaškrtnuté novinky. Přezdívka musí být unikátní; na žebříček jde přezdívka, na TV pódium profilová fotka (`GET /scorecard/profile-photos/:id`). Od 2026-12-09 má profil `public_code` (migrace `0014`, na prod `b431c48`): QR na Můj profil je `https://ksirovka.martinpolak.cz/hrac/{code}?n={přezdívka}`. `GET /scorecard/players/:code` vrací jen přezdívku a fotku. `GET /scorecard/players/check?nickname=` vrací jen `{ taken }`.
 - Store build jde na HTTPS `https://ksirovka.martinpolak.cz/api/v1`.
 - TV admin `/admin/kola`: jedno kolo lze schovat/smazat (nevhodné jméno). Noční cron ani ruční tlačítka **nemažou kola** — jen nastaví `podium_since`, takže na `/tv` se vyčistí **jen tři medaile**. Místa 4–10, Právě dohráli, `/vysledky` a strategie zůstanou. `/admin/jamky` vypíná jamky v rekonstrukci. Cron běží v procesu API jednou denně v `runHour` Europe/Prague. Výchozí vypnuto.
 - `score_profiles.platform` (`ios`/`android`/`other`) a `locale` (`cs`/`sk`/…) se doplní z appky při `POST /scorecard/profile` a při odeslání kola. Migrace `0009`. `birth_year`, `photo`/`photo_mime`, `notices_opt_in` = migrace `0010`.
@@ -345,4 +346,4 @@ Mobil (Expo) --POST /api/v1/scorecard/rounds--> Fastify + Postgres (VPS)
 - Detail auditu: `rhino/ui-liquid-glass.md`.
 - **Logo (2026-09-20):** motiv tyrkys + oranžový oblouk + tečka. `Logo.tsx` bere `assets/logo-mark.png`. Store ikony v 1.0.0 (5) / Android versionCode 2.
 - **Ikony typu hry (2026-12-09):** na Novém kole emoji u Fotbalgolfu, minigolfu a adventure golfu z 28 na 18. Jen `ksirovka-app2`, ještě není v TestFlightu ani v gitu.
-- **QR spoluhráči (2026-12-09):** na Můj profil je QR. Na Novém kole první řádek je přihlášený hráč, ostatní se napíšou nebo naskenují. Vlastní a duplicitní QR se odmítne, cizí kód se nepřidá. Bez signálu se vezme přezdívka z kódu, se signálem aktuální ze serveru. Ruční shoda s profilem nabídne sken nebo přidat jen jako jméno. Poslední parta (kód + přezdívka, max 8) je jen v telefonu. Historie kola zůstává u hosta. Ještě není na prod ani v TestFlightu. Potřebuje migraci `0014` a `expo-camera`.
+- **QR spoluhráči (2026-12-09):** API `b431c48` umí veřejný kód. Na Můj profil je QR. Na Novém kole první řádek je přihlášený hráč, ostatní se napíšou nebo naskenují. Vlastní a duplicitní QR se odmítne, cizí kód se nepřidá. Bez signálu se vezme přezdívka z kódu, se signálem aktuální ze serveru. Ruční shoda s profilem nabídne sken nebo přidat jen jako jméno. Poslední parta (kód + přezdívka, max 8) je jen v telefonu. Historie kola zůstává u hosta. iOS **1.0.0 (23)** ve frontě `c0de613c` + submit `950912de`. Android AAB **18** ve frontě `d1898816`. Play submit pořád bez Service Account.
