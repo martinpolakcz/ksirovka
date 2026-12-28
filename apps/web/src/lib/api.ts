@@ -360,31 +360,36 @@ export interface ProfilePhoto {
 export interface AdminSocialSettings {
   facebookEnabled: boolean;
   instagramEnabled: boolean;
-  facebookPageId: string;
-  instagramAccountId: string;
+  facebookPageId: string | null;
+  instagramAccountId: string | null;
   accessTokenSet: boolean;
+  updatedAt: string | null;
 }
 
 export type AdminSocialSettingsInput = {
-  facebookEnabled: boolean;
-  instagramEnabled: boolean;
-  facebookPageId: string;
-  instagramAccountId: string;
+  facebookEnabled?: boolean;
+  instagramEnabled?: boolean;
+  facebookPageId?: string | null;
+  instagramAccountId?: string | null;
   accessToken?: string;
 };
 
-export type SocialQueueStatus = "pending" | "failed";
+export type SocialQueueStatus = "pending" | "failed" | "rejected" | "sent";
 
 export interface SocialQueueItem {
   id: number;
   roundId: number;
-  imageUrl: string;
-  gameType: ScoreGameType;
-  playerName: string;
-  score: number;
-  createdAt: string;
   status: SocialQueueStatus;
-  error: string | null;
+  gameType: string;
+  gameLabel: string;
+  winnerName: string;
+  winnerTotal: number;
+  completedAt: string;
+  queuedAt: string;
+  imageUrl: string | null;
+  lastError: string | null;
+  facebookPosted: boolean;
+  instagramPosted: boolean;
 }
 
 export class AdminAuthError extends Error {
@@ -569,10 +574,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  getAdminSocial: () => fetchAdmin<AdminSocialSettings>("/admin/social"),
+  getAdminSocial: () => fetchAdmin<AdminSocialSettings>("/admin/social/settings"),
   saveAdminSocial: (payload: AdminSocialSettingsInput) =>
-    fetchAdmin<AdminSocialSettings>("/admin/social", {
-      method: "PATCH",
+    fetchAdmin<AdminSocialSettings>("/admin/social/settings", {
+      method: "PUT",
       body: JSON.stringify(payload),
     }),
   getAdminSocialQueue: () => fetchAdmin<{ items: SocialQueueItem[] }>("/admin/social/queue"),
@@ -581,7 +586,7 @@ export const api = {
       method: "POST",
     }),
   rejectAdminSocialQueue: (id: number) =>
-    fetchAdmin<{ ok: boolean }>(`/admin/social/queue/${id}/reject`, {
+    fetchAdmin<{ item: SocialQueueItem }>(`/admin/social/queue/${id}/reject`, {
       method: "POST",
     }),
 };

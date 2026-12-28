@@ -32,9 +32,10 @@ function publicSettings(data: AdminSocialSettings): AdminSocialSettings {
   return {
     facebookEnabled: Boolean(data.facebookEnabled),
     instagramEnabled: Boolean(data.instagramEnabled),
-    facebookPageId: data.facebookPageId ?? "",
-    instagramAccountId: data.instagramAccountId ?? "",
+    facebookPageId: data.facebookPageId ?? null,
+    instagramAccountId: data.instagramAccountId ?? null,
     accessTokenSet: Boolean(data.accessTokenSet),
+    updatedAt: data.updatedAt ?? null,
   };
 }
 
@@ -66,8 +67,8 @@ export function AdminSocialPage() {
     if (!settings) return;
     setFacebookEnabled(settings.facebookEnabled);
     setInstagramEnabled(settings.instagramEnabled);
-    setFacebookPageId(settings.facebookPageId);
-    setInstagramAccountId(settings.instagramAccountId);
+    setFacebookPageId(settings.facebookPageId ?? "");
+    setInstagramAccountId(settings.instagramAccountId ?? "");
     setAccessTokenSet(settings.accessTokenSet);
     setAccessToken("");
   }, [settingsQuery.data]);
@@ -159,7 +160,7 @@ export function AdminSocialPage() {
                   approveMutation.mutate(item.id);
                 }}
                 onReject={() => {
-                  if (!window.confirm(`Zamítnout kartu ${item.playerName || item.id}? Na sítě neodejde.`)) return;
+                  if (!window.confirm(`Zamítnout kartu ${item.winnerName || item.id}? Na sítě neodejde.`)) return;
                   setQueueNotice("");
                   setQueueError("");
                   rejectMutation.mutate(item.id);
@@ -180,8 +181,8 @@ export function AdminSocialPage() {
           const payload: AdminSocialSettingsInput = {
             facebookEnabled,
             instagramEnabled,
-            facebookPageId: facebookPageId.trim(),
-            instagramAccountId: instagramAccountId.trim(),
+            facebookPageId: facebookPageId.trim() || null,
+            instagramAccountId: instagramAccountId.trim() || null,
           };
           const token = accessToken.trim();
           if (token) payload.accessToken = token;
@@ -299,13 +300,14 @@ function QueueCard({
       )}
       <div className="p-3">
         <p className="truncate text-sm font-semibold">
-          {item.playerName || "Kolo"} · {item.score}
+          {item.winnerName || "Kolo"} · {item.winnerTotal}
         </p>
         <p className="text-xs text-ink/45">
-          {GAME_LABELS[item.gameType] ?? item.gameType} · {formatWhen(item.createdAt)}
+          {item.gameLabel || GAME_LABELS[item.gameType as keyof typeof GAME_LABELS] || item.gameType} ·{" "}
+          {formatWhen(item.queuedAt)}
         </p>
-        {item.status === "failed" && item.error ? (
-          <p className="mt-2 text-xs text-orange">{item.error}</p>
+        {item.status === "failed" && item.lastError ? (
+          <p className="mt-2 text-xs text-orange">{item.lastError}</p>
         ) : null}
         <div className="mt-2 flex flex-wrap gap-2">
           <Button type="button" size="sm" disabled={busy} onClick={onApprove}>
