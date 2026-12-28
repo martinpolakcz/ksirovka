@@ -48,6 +48,7 @@ def ensure(key, value=None):
 ensure('PG_PASSWORD')
 ensure('ADMIN_PASSWORD')
 ensure('ADMIN_SESSION_SECRET')
+ensure('SOCIAL_TOKEN_ENCRYPTION_KEY', secrets.token_hex(32))
 ensure('KSIROVKA_DOMAIN', '$KSIROVKA_DOMAIN')
 ensure('CADDY_EMAIL', 'martin.polak.cz@gmail.com')
 ensure('CORS_ORIGIN', 'https://ksirovka.martinpolak.cz,https://ksirovka.cz')

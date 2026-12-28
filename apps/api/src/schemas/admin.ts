@@ -111,4 +111,36 @@ export const markNoticeReadSchema = z.object({
   email: z.string().email().max(255),
 });
 
+const optionalId = z
+  .union([z.string(), z.null()])
+  .optional()
+  .transform((value) => {
+    if (value === undefined) return undefined;
+    if (value == null) return null;
+    const trimmed = value.trim();
+    return trimmed === "" ? null : trimmed.slice(0, 80);
+  });
+
+export const socialSettingsSchema = z
+  .object({
+    facebookEnabled: z.boolean().optional(),
+    instagramEnabled: z.boolean().optional(),
+    facebookPageId: optionalId,
+    instagramAccountId: optionalId,
+    accessToken: z.string().trim().min(1).max(2000).optional(),
+  })
+  .refine(
+    (value) =>
+      value.facebookEnabled !== undefined ||
+      value.instagramEnabled !== undefined ||
+      value.facebookPageId !== undefined ||
+      value.instagramAccountId !== undefined ||
+      value.accessToken !== undefined,
+    { message: "Nic k uložení" },
+  );
+
+export const shareQueueQuerySchema = z.object({
+  status: z.enum(["open", "all", "pending", "failed", "rejected", "sent"]).default("open"),
+});
+
 export type PromoInput = z.infer<typeof promoSchema>;

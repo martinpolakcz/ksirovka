@@ -31,6 +31,7 @@ services:
       DATABASE_URL: postgresql://ksirovka:${PG_PASSWORD}@ksirovka-staging-postgres:5432/ksirovka
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET}
+      SOCIAL_TOKEN_ENCRYPTION_KEY: ${SOCIAL_TOKEN_ENCRYPTION_KEY:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://62.83.17.63:8088}
       LEGACY_SITE_URL: ${LEGACY_SITE_URL:-https://ksirovka.cz}
       WEB_DIST: /app/web-dist

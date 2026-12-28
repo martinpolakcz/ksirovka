@@ -165,6 +165,35 @@ export const scoreRoundShareCards = pgTable("score_round_share_cards", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const socialNetworkSettings = pgTable("social_network_settings", {
+  id: integer("id").primaryKey(),
+  facebookEnabled: boolean("facebook_enabled").notNull().default(false),
+  instagramEnabled: boolean("instagram_enabled").notNull().default(false),
+  facebookPageId: text("facebook_page_id"),
+  instagramAccountId: text("instagram_account_id"),
+  accessTokenCiphertext: text("access_token_ciphertext"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const scoreShareQueue = pgTable(
+  "score_share_queue",
+  {
+    id: serial("id").primaryKey(),
+    roundId: integer("round_id")
+      .notNull()
+      .unique()
+      .references(() => scoreRounds.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"),
+    lastError: text("last_error"),
+    facebookPostId: text("facebook_post_id"),
+    instagramPostId: text("instagram_post_id"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    decidedAt: timestamp("decided_at"),
+  },
+  (table) => [index("score_share_queue_status_idx").on(table.status)],
+);
+
 export const scoreProfiles = pgTable("score_profiles", {
   id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
@@ -320,6 +349,8 @@ export type ScoreRound = typeof scoreRounds.$inferSelect;
 export type ScorePlayer = typeof scorePlayers.$inferSelect;
 export type ScoreHoleScore = typeof scoreHoleScores.$inferSelect;
 export type ScoreRoundShareCard = typeof scoreRoundShareCards.$inferSelect;
+export type SocialNetworkSettings = typeof socialNetworkSettings.$inferSelect;
+export type ScoreShareQueue = typeof scoreShareQueue.$inferSelect;
 export type ScoreCourseHole = typeof scoreCourseHoles.$inferSelect;
 export type ScoreCourseHoleImage = typeof scoreCourseHoleImages.$inferSelect;
 export type TvPromo = typeof tvPromos.$inferSelect;
