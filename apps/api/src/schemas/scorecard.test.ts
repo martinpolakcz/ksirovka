@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { submitRoundSchema, upsertProfileSchema } from "./scorecard.js";
+import { submitRoundSchema, uploadShareCardSchema, upsertProfileSchema } from "./scorecard.js";
 
 test("profil přijme platformu a jazyk z telefonu", () => {
   const parsed = upsertProfileSchema.parse({
@@ -55,4 +55,13 @@ test("odeslání kola si pamatuje zařízení v submittedBy", () => {
   });
   assert.equal(parsed.submittedBy?.platform, "android");
   assert.equal(parsed.submittedBy?.locale, "sk");
+});
+
+test("uložení karty umí říct, že fotka ze hry chybí", () => {
+  const withPhoto = uploadShareCardSchema.parse({ image: "a".repeat(40), hasGamePhoto: true });
+  const withoutPhoto = uploadShareCardSchema.parse({ image: "a".repeat(40), hasGamePhoto: false });
+  const legacy = uploadShareCardSchema.parse({ image: "a".repeat(40) });
+  assert.equal(withPhoto.hasGamePhoto, true);
+  assert.equal(withoutPhoto.hasGamePhoto, false);
+  assert.equal(legacy.hasGamePhoto, undefined);
 });

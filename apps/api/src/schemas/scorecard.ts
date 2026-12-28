@@ -85,6 +85,8 @@ export const statsQuerySchema = z.object({
 
 export const uploadShareCardSchema = z.object({
   image: z.string().min(32).max(3_500_000),
+  /** false = karta bez fotky ze hry. Chybějící pole bere starší aplikace jako kartu s fotkou. */
+  hasGamePhoto: z.boolean().optional(),
 });
 
 export const clientRoundIdParamSchema = z.object({

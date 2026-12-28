@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { courseHolePatchSchema, tvDataSettingsSchema } from "./admin.js";
+import { courseHolePatchSchema, socialSettingsSchema, tvDataSettingsSchema } from "./admin.js";
 
 test("uložení tipu nesaže plánek ani par", () => {
   const parsed = courseHolePatchSchema.parse({
@@ -62,4 +62,17 @@ test("uložení cronu nesaže rychlost lišty", () => {
   });
   assert.equal(parsed.retentionEnabled, true);
   assert.equal(parsed.tickerSeconds, undefined);
+});
+
+test("uložení tokenu sociálních sítí nesaže ID stránky", () => {
+  const parsed = socialSettingsSchema.parse({ accessToken: "EAAB-token" });
+  assert.equal(parsed.accessToken, "EAAB-token");
+  assert.equal(parsed.facebookPageId, undefined);
+  assert.equal(parsed.instagramEnabled, undefined);
+});
+
+test("prázdné ID stránky se uloží jako null", () => {
+  const parsed = socialSettingsSchema.parse({ facebookPageId: "  " });
+  assert.equal(parsed.facebookPageId, null);
+  assert.equal(parsed.accessToken, undefined);
 });

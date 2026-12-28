@@ -17,6 +17,7 @@ const envSchema = z.object({
   LEGACY_SITE_URL: z.string().default("https://ksirovka.cz"),
   ADMIN_PASSWORD: z.string().default("ksirovka"),
   ADMIN_SESSION_SECRET: z.string().default("dev-admin-session-secret"),
+  SOCIAL_TOKEN_ENCRYPTION_KEY: z.string().optional(),
   APP_COMMIT: z.string().default("dev"),
   WEB_DIST: z.string().optional(),
 });

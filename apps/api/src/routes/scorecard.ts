@@ -9,6 +9,7 @@ import {
   scoreProfiles,
   scoreRoundShareCards,
   scoreRounds,
+  scoreShareQueue,
 } from "../db/schema.js";
 import {
   absolutizeCourseImages,
@@ -30,6 +31,7 @@ import {
 import { rememberProfileDevice } from "../lib/marketing.js";
 import { generatePublicCode, isPublicCode, playerPhotoPublicUrl } from "../lib/player-qr.js";
 import { decodeShareCard, profilePhotoPublicUrl, shareCardPublicUrl } from "../lib/share-card.js";
+import { shouldPublishShareCard } from "../lib/share-caption.js";
 import { getTvDataSettings, roundsAfter } from "../lib/tv-data.js";
 import { markNoticeReadSchema } from "../schemas/admin.js";
 import {
@@ -211,25 +213,46 @@ export async function scorecardRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: "not_found" });
       }
 
+      if (!shouldPublishShareCard(parsed.data.hasGamePhoto)) {
+        return { success: true, published: false, queued: false };
+      }
+
       const now = new Date();
-      await db
-        .insert(scoreRoundShareCards)
-        .values({
-          roundId: round.id,
-          mime: decoded.mime,
-          data: decoded.data,
-          createdAt: now,
-        })
-        .onConflictDoUpdate({
-          target: scoreRoundShareCards.roundId,
-          set: {
+      const queued = await db.transaction(async (tx) => {
+        await tx
+          .insert(scoreRoundShareCards)
+          .values({
+            roundId: round.id,
             mime: decoded.mime,
             data: decoded.data,
             createdAt: now,
-          },
-        });
+          })
+          .onConflictDoUpdate({
+            target: scoreRoundShareCards.roundId,
+            set: {
+              mime: decoded.mime,
+              data: decoded.data,
+              createdAt: now,
+            },
+          });
 
-      return { success: true, url: shareCardPublicUrl(round.id, now) };
+        const inserted = await tx
+          .insert(scoreShareQueue)
+          .values({
+            roundId: round.id,
+            status: "pending",
+          })
+          .onConflictDoNothing({ target: scoreShareQueue.roundId })
+          .returning({ id: scoreShareQueue.id });
+        return inserted.length > 0;
+      });
+
+      return {
+        success: true,
+        published: true,
+        queued,
+        url: shareCardPublicUrl(round.id, now),
+      };
     },
   );
 

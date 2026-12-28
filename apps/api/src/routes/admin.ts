@@ -48,11 +48,25 @@ import {
   loginSchema,
   promoPatchSchema,
   promoSchema,
+  shareQueueQuerySchema,
+  socialSettingsSchema,
   tvDataPurgeSchema,
   tvDataSettingsSchema,
   uploadCourseImageSchema,
   uploadPromoImageSchema,
 } from "../schemas/admin.js";
+import {
+  approveShareQueueItem,
+  listShareQueue,
+  rejectShareQueueItem,
+  ShareQueueError,
+} from "../lib/share-queue.js";
+import {
+  getSocialNetworkSettings,
+  saveSocialNetworkSettings,
+  serializeSocialSettings,
+  SocialSettingsError,
+} from "../lib/social-settings.js";
 
 const GAME_LABELS: Record<string, string> = {
   fotbalgolf: "Fotbalgolf",
@@ -823,6 +837,73 @@ export async function adminRoutes(app: FastifyInstance) {
 
       const deleted = await purgeRounds(parsed.data);
       return { deleted };
+    });
+
+    scoped.get("/admin/social/settings", async () => {
+      const settings = await getSocialNetworkSettings();
+      return serializeSocialSettings(settings);
+    });
+
+    scoped.put("/admin/social/settings", async (request, reply) => {
+      const parsed = socialSettingsSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).send({
+          error: "Validation failed",
+          details: parsed.error.flatten(),
+        });
+      }
+
+      try {
+        const settings = await saveSocialNetworkSettings(parsed.data);
+        return serializeSocialSettings(settings);
+      } catch (error) {
+        if (error instanceof SocialSettingsError) {
+          return reply.status(error.status).send({ error: error.message });
+        }
+        throw error;
+      }
+    });
+
+    scoped.get("/admin/social/queue", async (request, reply) => {
+      const parsed = shareQueueQuerySchema.safeParse(request.query);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: "Validation failed" });
+      }
+      return { items: await listShareQueue(parsed.data.status) };
+    });
+
+    scoped.post("/admin/social/queue/:id/approve", async (request, reply) => {
+      const params = roundIdParamSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.status(400).send({ error: "Validation failed" });
+      }
+
+      try {
+        const item = await approveShareQueueItem(params.data.id, request);
+        return { item };
+      } catch (error) {
+        if (error instanceof ShareQueueError) {
+          return reply.status(error.status).send({ error: error.message, item: error.item ?? null });
+        }
+        throw error;
+      }
+    });
+
+    scoped.post("/admin/social/queue/:id/reject", async (request, reply) => {
+      const params = roundIdParamSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.status(400).send({ error: "Validation failed" });
+      }
+
+      try {
+        const item = await rejectShareQueueItem(params.data.id);
+        return { item };
+      } catch (error) {
+        if (error instanceof ShareQueueError) {
+          return reply.status(error.status).send({ error: error.message, item: error.item ?? null });
+        }
+        throw error;
+      }
     });
   });
 }
