@@ -1,8 +1,8 @@
 # PROJECT CONTEXT: Kšírovka
 > **Umístění souboru:** `rhino/PROJECT_CONTEXT.md`  
 > **Typ projektu:** Hybrid (Web SPA + Fastify API + Expo mobil)  
-> **Stav:** Produkční API+web na VPS běží (`a2d07f7`)  
-> **Poslední aktualizace:** 2026-12-10 00:42
+> **Stav:** Produkční API+web na VPS běží (`45eb8b4`)  
+> **Poslední aktualizace:** 2026-12-28 21:49
 
 ---
 
@@ -66,8 +66,8 @@ Expo účet: `martinpolak` (`martin.polak.cz@gmail.com`). EAS projekt: `@martinp
   - `ksirovka.martinpolak.cz` **A = 62.83.17.63**. `/health` přes IPv4 = `e79e54e`.
   - **AAAA = `2a0a:4cc0:61:4215:c477:34ff:feb2:9147`**. Z VPS `/health` přes `-6` = `e79e54e`. Z notebooku IPv6 timeout (lokální síť, ne VPS).
 - **SSH:** `$HOME/.ssh/netcup_ksirovka_ed25519` → `root@62.83.17.63` (Debian 13). Docker nainstalován `server-setup.sh`.
-- **Git / CI:** https://github.com/martinpolakcz/ksirovka — běžící image `ghcr.io/martinpolakcz/ksirovka:a2d07f7`. CI https://github.com/martinpolakcz/ksirovka/actions/runs/48432555330. Commit, který po tomhle jen upraví tento soubor, se nenasazuje.
-- **Běží:** Caddy + `ksirovka-api` + Postgres. `/health` A i z VPS IPv6 = `a2d07f7` (ověřeno 2026-12-10 00:42). Žádná nová migrace. Záloha před deployem `ksirovka-20261209-234118.sql.gz` (21 tabulek). Rollback = `b431c48`. Staging se nenasazoval: není živý a změna nesahá na schéma. Jamka 2 má plánek `null` — nahrát fotografii v `/admin/jamky`. Tip přes fotku se od 2026-10-24 v appce nekreslí.
+- **Git / CI:** https://github.com/martinpolakcz/ksirovka — běžící image `ghcr.io/martinpolakcz/ksirovka:45eb8b4`. CI https://github.com/martinpolakcz/ksirovka/actions/runs/52382143367. Commit, který po tomhle jen upraví tento soubor, se nenasazuje.
+- **Běží:** Caddy + `ksirovka-api` + Postgres. `/health` A i z VPS IPv6 = `45eb8b4` (ověřeno 2026-12-28 21:49). Migrace `0015` přidává `social_network_settings` a `score_share_queue`. Záloha před deployem `ksirovka-20261228-204838.sql.gz` (21 tabulek, před migrací). Rollback = `3e5424f`. Staging se nenasazoval, na portu 8088 neběží. `SOCIAL_TOKEN_ENCRYPTION_KEY` je v `.env` na serveru, 64 hex znaků, v kontejneru taky. `/admin/social/settings` bez přihlášení vrací 401. Jamka 2 má plánek `null` — nahrát fotografii v `/admin/jamky`. Tip přes fotku se od 2026-10-24 v appce nekreslí.
 - **Lokálně (2026-11-01 09:20):** Postgres a Redis znovu nahoře, API `npm run dev` na `:3801`, `/health` = `dev`. Při startu doběhl lokální cron a posunul `podium_since` (jen tři medaile na lokální tabuli). Web pořád na `:3800`.
 
 Jediné místo s IP a doménami: `deploy/target.env`.
@@ -281,6 +281,7 @@ První Play submit = internal testing. Tester instaluje přes **opt-in odkaz + O
 - [x] **TV + počet jamek na prod** — 2026-11-27. API `de8adcf` (`/health` A i z VPS IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/46039053095. Záloha `ksirovka-20261127-170750.sql.gz` (21 tabulek). Rollback = `c426816`. Žádná migrace. Staging se nenasazoval (není živý). Pódium drží dnes a střídá hru. QR na `/app`. Vs par z paru jamek. Letošní rekord z dat. Počasí a zavíračka v hlavičce. Celoplošná reklama až po 4 min klidu. Pruh: zavřená jamka nebo novinka z adminu. `/admin/jamky` přidá jamku na konec nebo smaže poslední (1–36). Mobil/EAS beze změny.
 - [x] **Veřejný kód profilu na prod** — 2026-12-09. API `b431c48` (`/health` A i z VPS IPv6 sedí). CI https://github.com/martinpolakcz/ksirovka/actions/runs/48414806926. Záloha `ksirovka-20261209-215859.sql.gz` (21 tabulek). Rollback = `de8adcf`. Migrace `0014` jen přidává `public_code` s výchozí hodnotou. Staging se nenasazoval (není živý). Neznámý kód vrací 404. iOS 23 a Android 18 jsou ve frontě EAS, ještě nejsou v obchodě.
 - [x] **Volitelné selfie a novinky na prod** — 2026-12-10. API `a2d07f7`. `/health` A i z VPS IPv6 sedí. CI https://github.com/martinpolakcz/ksirovka/actions/runs/48432555330. Záloha `ksirovka-20261209-234118.sql.gz` (21 tabulek). Rollback = `b431c48`. Bez migrace, staging se nenasazoval. iOS **1.0.0 (24)** EAS `e4028d88` ve frontě, submit `f6669873`. Android AAB **19** EAS `62ab6e27`, bez Play (chybí Service Account).
+- [x] **Sociální sítě na prod** — 2026-12-28. API `45eb8b4`. `/health` A i z VPS IPv6 sedí. CI https://github.com/martinpolakcz/ksirovka/actions/runs/52382143367. Záloha `ksirovka-20261228-204838.sql.gz` (21 tabulek před migrací). Rollback = `3e5424f`. Migrace `0015` jen přidává frontu a nastavení. Staging neběží. Admin `/admin/socialni-site`: fronta a konfigurace, token šifrovaný. iOS **1.0.0 (25)** EAS `b9bf4790`, submit `870ca1c9`. Android AAB **20** EAS `1922c549`, bez Play.
 
 ---
 
