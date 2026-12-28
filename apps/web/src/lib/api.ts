@@ -357,6 +357,36 @@ export interface ProfilePhoto {
   downloadUrl: string;
 }
 
+export interface AdminSocialSettings {
+  facebookEnabled: boolean;
+  instagramEnabled: boolean;
+  facebookPageId: string;
+  instagramAccountId: string;
+  accessTokenSet: boolean;
+}
+
+export type AdminSocialSettingsInput = {
+  facebookEnabled: boolean;
+  instagramEnabled: boolean;
+  facebookPageId: string;
+  instagramAccountId: string;
+  accessToken?: string;
+};
+
+export type SocialQueueStatus = "pending" | "failed";
+
+export interface SocialQueueItem {
+  id: number;
+  roundId: number;
+  imageUrl: string;
+  gameType: ScoreGameType;
+  playerName: string;
+  score: number;
+  createdAt: string;
+  status: SocialQueueStatus;
+  error: string | null;
+}
+
 export class AdminAuthError extends Error {
   constructor() {
     super("Nepřihlášen");
@@ -538,5 +568,20 @@ export const api = {
     fetchAdmin<{ deleted: number }>("/admin/tv-data/purge", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+  getAdminSocial: () => fetchAdmin<AdminSocialSettings>("/admin/social"),
+  saveAdminSocial: (payload: AdminSocialSettingsInput) =>
+    fetchAdmin<AdminSocialSettings>("/admin/social", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  getAdminSocialQueue: () => fetchAdmin<{ items: SocialQueueItem[] }>("/admin/social/queue"),
+  approveAdminSocialQueue: (id: number) =>
+    fetchAdmin<{ item: SocialQueueItem }>(`/admin/social/queue/${id}/approve`, {
+      method: "POST",
+    }),
+  rejectAdminSocialQueue: (id: number) =>
+    fetchAdmin<{ ok: boolean }>(`/admin/social/queue/${id}/reject`, {
+      method: "POST",
     }),
 };

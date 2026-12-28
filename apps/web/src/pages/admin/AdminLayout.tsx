@@ -8,6 +8,7 @@ const NAV = [
   { to: "/admin", label: "Reklamy", end: true },
   { to: "/admin/kola", label: "Kola", end: false },
   { to: "/admin/galerie", label: "Galerie", end: false },
+  { to: "/admin/socialni-site", label: "Sociální sítě", end: false },
   { to: "/admin/jamky", label: "Jamky", end: false },
   { to: "/admin/strategie", label: "Strategie", end: false },
 ];
@@ -18,7 +19,7 @@ export function AdminLayout() {
 
   useDocumentMeta({
     title: "Admin",
-    description: "Správa Kšírovky: reklamy, kola, galerie, jamky a marketing.",
+    description: "Správa Kšírovky: reklamy, kola, galerie, sociální sítě, jamky a marketing.",
   });
 
   useEffect(() => {
